@@ -27,9 +27,9 @@ function RepositoryVersionsInner() {
   const searchParams = useSearchParams();
   const pulpHref = searchParams.get("pulp_href")?.trim() ?? "";
   const kindParam = searchParams.get("kind");
-  const { getPlugin, isPluginKind } = usePulpPluginsContext();
-  const kind = isPluginKind(kindParam) ? kindParam : "rpm";
-  const plugin = getPlugin(kind);
+  const { findPlugin, findPluginForRepositoryHref, isRegistryLoaded } = usePulpPluginsContext();
+  const plugin = findPluginForRepositoryHref(pulpHref) ?? (kindParam ? findPlugin(kindParam) : null);
+  const kind = plugin?.kind ?? null;
 
   const { sessionUser, isLoading, isCheckingSession, hasSession, error, setError, logout } =
     usePulpAuthContext();
@@ -44,7 +44,7 @@ function RepositoryVersionsInner() {
   const versionsRequestRef = useRef(0);
 
   const loadVersions = useCallback(async () => {
-    if (!hasSession || !pulpHref) return;
+    if (!hasSession || !pulpHref || !kind) return;
     const requestId = ++versionsRequestRef.current;
     setIsLoadingVersions(true);
     setError(null);
@@ -64,7 +64,7 @@ function RepositoryVersionsInner() {
   }, [hasSession, pulpHref, kind, setError]);
 
   useEffect(() => {
-    if (!hasSession || !pulpHref) {
+    if (!hasSession || !pulpHref || !kind) {
       setVersions([]);
       setCount(0);
       return;
@@ -80,7 +80,7 @@ function RepositoryVersionsInner() {
   const latestVersionNumber = versions.reduce((max, v) => Math.max(max, v.number), -Infinity);
 
   async function handleRollback(version: PulpRepositoryVersion) {
-    if (!pulpHref) return;
+    if (!pulpHref || !kind) return;
     if (
       !window.confirm(
         `Roll back to version ${version.number}? This does not delete anything - it creates a new version whose content matches version ${version.number}.`
@@ -107,7 +107,7 @@ function RepositoryVersionsInner() {
 
   return (
     <AdminShell
-      title={`${plugin.label} repository versions`}
+      title={plugin ? `${plugin.label} repository versions` : "Repository versions"}
       description="Repository versions from Pulp (content_summary added / removed / present per type)."
       hasSession={hasSession}
       sessionUser={sessionUser}
@@ -119,6 +119,10 @@ function RepositoryVersionsInner() {
         <Card>Checking existing session...</Card>
       ) : !pulpHref ? (
         <Card>Missing pulp_href query parameter.</Card>
+      ) : !plugin && !isRegistryLoaded ? (
+        <Card>Loading…</Card>
+      ) : !plugin ? (
+        <Card>Unknown repository type for &quot;{pulpHref}&quot;.</Card>
       ) : (
         <div className="space-y-4">
           <Card>
@@ -207,7 +211,7 @@ function RepositoryVersionsInner() {
           </div>
         </div>
       )}
-      {isModifyModalOpen ? (
+      {isModifyModalOpen && kind ? (
         <RepositoryModifyModal
           kind={kind}
           repositoryHref={pulpHref}

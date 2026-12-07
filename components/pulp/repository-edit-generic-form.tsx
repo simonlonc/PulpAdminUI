@@ -7,6 +7,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { PulpRemoteField } from "@/lib/pulp-plugins";
 import { RemoteSelect } from "./remote-select";
+import { RepositoryExtraFields } from "./repository-extra-fields";
 import { RetainCheckpointsSection } from "./retain-checkpoints-section";
 import type { PulpRemote, RepositoryUpdatePayload } from "@/services/pulp/types";
 
@@ -25,6 +26,8 @@ export type RepositoryEditGenericFormProps = {
   isSubmitting: boolean;
   saveAlsoPublish: boolean;
   setSaveAlsoPublish: (value: boolean) => void;
+  saveAlsoDistribute: boolean;
+  setSaveAlsoDistribute: (value: boolean) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -40,10 +43,11 @@ export function RepositoryEditGenericForm({
   isSubmitting,
   saveAlsoPublish,
   setSaveAlsoPublish,
+  saveAlsoDistribute,
+  setSaveAlsoDistribute,
   onSubmit,
 }: RepositoryEditGenericFormProps) {
   const extra = repo.extra ?? {};
-  const setExtra = (name: string, v: string | boolean) => setRepo({ ...repo, extra: { ...extra, [name]: v } });
 
   return (
     <form className="flex max-w-lg flex-col gap-4" onSubmit={onSubmit}>
@@ -94,34 +98,20 @@ export function RepositoryEditGenericForm({
           onChange={(v) => setRepo({ ...repo, remote: v })}
         />
       </FormField>
-      {fields.map((field) =>
-        field.type === "boolean" ? (
-          <label key={field.name} className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={extra[field.name] === true}
-              onChange={(e) => setExtra(field.name, e.target.checked)}
-            />
-            {field.label}
-          </label>
-        ) : (
-          <FormField key={field.name} label={`${field.label} (optional)`}>
-            <Input
-              value={typeof extra[field.name] === "string" ? (extra[field.name] as string) : ""}
-              onChange={(e) => setExtra(field.name, e.target.value)}
-            />
-          </FormField>
-        )
-      )}
+      <RepositoryExtraFields
+        fields={fields}
+        value={extra}
+        onChange={(next) => setRepo({ ...repo, extra: next })}
+      />
       <RetainCheckpointsSection
         value={repo.retain_checkpoints}
         onChange={(v) => setRepo({ ...repo, retain_checkpoints: v })}
       />
-      {supportsPublish ? (
-        <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            After save
-          </p>
+      <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+          After save
+        </p>
+        {supportsPublish ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -130,8 +120,16 @@ export function RepositoryEditGenericForm({
             />
             Publish repository
           </label>
-        </div>
-      ) : null}
+        ) : null}
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={saveAlsoDistribute}
+            onChange={(e) => setSaveAlsoDistribute(e.target.checked)}
+          />
+          Create or update distribution
+        </label>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting || !canOnRepo(pulpHref, "change")}>
           {isSubmitting ? "Saving…" : "Save"}

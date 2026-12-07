@@ -21,6 +21,8 @@ export type RepositoryEditFileFormProps = {
   isSubmitting: boolean;
   saveAlsoPublish: boolean;
   setSaveAlsoPublish: (value: boolean) => void;
+  saveAlsoDistribute: boolean;
+  setSaveAlsoDistribute: (value: boolean) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -33,6 +35,8 @@ export function RepositoryEditFileForm({
   isSubmitting,
   saveAlsoPublish,
   setSaveAlsoPublish,
+  saveAlsoDistribute,
+  setSaveAlsoDistribute,
   onSubmit,
 }: RepositoryEditFileFormProps) {
   return (
@@ -120,9 +124,14 @@ export function RepositoryEditFileForm({
           />
           Publish repository
         </label>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Distribution management is currently available only for RPM repositories.
-        </p>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={saveAlsoDistribute}
+            onChange={(e) => setSaveAlsoDistribute(e.target.checked)}
+          />
+          Create or update distribution
+        </label>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting || !canOnRepo(pulpHref, "change")}>

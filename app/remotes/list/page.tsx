@@ -61,12 +61,13 @@ function TlsBadge({ enabled }: { enabled: boolean }) {
 function RemotesListPageContent() {
   const { sessionUser, isLoading, isCheckingSession, hasSession, error, setError, logout } =
     usePulpAuthContext();
-  const { plugins } = usePulpPluginsContext();
+  const { plugins, findPlugin } = usePulpPluginsContext();
   const isRedirectingToLogin = useRequireAuth({ hasSession, isCheckingSession });
   const { query, setOrdering, setPage, setPageSize, setFilters } = usePulpListQuery();
   const { ensure: ensurePermissions, can: canOnRemote } = usePulpObjectPermissions();
 
   const [kind, setKind] = useState<PulpPluginKind>("rpm");
+  const kindLabel = findPlugin(kind)?.label ?? kind;
   const [remotes, setRemotes] = useState<RemoteRow[]>([]);
   const [count, setCount] = useState(0);
   const [isLoadingRemotes, setIsLoadingRemotes] = useState(false);
@@ -206,7 +207,7 @@ function RemotesListPageContent() {
         <Card className="flex flex-col gap-0 p-0">
           <div className="flex flex-col gap-3 border-b border-zinc-200/80 px-5 py-4 dark:border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="mb-0">
-              Remotes — {kind.toUpperCase()}
+              Remotes — {kindLabel}
               {count > 0 ? (
                 <span className="ml-2 font-normal text-zinc-500 dark:text-zinc-400">
                   ({count.toLocaleString()} total)
@@ -295,7 +296,7 @@ function RemotesListPageContent() {
                   ) : !isLoadingRemotes && remotes.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} className="text-zinc-500">
-                        No {kind.toUpperCase()} remotes yet.
+                        No {kindLabel} remotes yet.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -341,7 +342,7 @@ function RemotesListPageContent() {
                   {isLoadingRemotes && remotes.length === 0 ? (
                     <li className="text-sm text-zinc-500">Loading remotes…</li>
                   ) : !isLoadingRemotes && remotes.length === 0 ? (
-                    <li className="text-sm text-zinc-500">No {kind.toUpperCase()} remotes yet.</li>
+                    <li className="text-sm text-zinc-500">No {kindLabel} remotes yet.</li>
                   ) : (
                     remotes.map((remote) => (
                       <RowCard

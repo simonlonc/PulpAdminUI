@@ -3,12 +3,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ExporterCreateModal } from "@/components/pulp/exporter-create-modal";
+import { PULP_PLUGINS } from "@/lib/pulp-plugins";
 import type { PulpRepositoryOption } from "@/components/pulp/use-pulp-repository-options";
 
 const { createMock } = vi.hoisted(() => ({ createMock: vi.fn() }));
 
 vi.mock("@/services/pulp/export-service", () => ({
   pulpExportService: { create: createMock },
+}));
+vi.mock("@/components/pulp/plugins-context", () => ({
+  usePulpPluginsContext: () => ({
+    findPlugin: (kind: string) => PULP_PLUGINS.find((p) => p.kind === kind) ?? null,
+  }),
 }));
 
 const REPO_A = "/pulp/api/v3/repositories/file/file/a/";
@@ -52,10 +58,10 @@ describe("ExporterCreateModal", () => {
     expect(screen.getByText(/Pulp server setting this app cannot change/)).toBeTruthy();
   });
 
-  it("offers every repository by name and kind", () => {
+  it("offers every repository by name and kind with the plugin label not the uppercase kind", () => {
     renderModal();
 
-    expect(screen.getByRole("option", { name: "alpha (FILE)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "alpha (File)" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "beta (RPM)" })).toBeTruthy();
   });
 
@@ -103,7 +109,7 @@ describe("ExporterCreateModal", () => {
     createMock.mockResolvedValue({ ok: true, data: {} });
     renderModal();
     fill(" aa-test ", " /var/lib/pulp/exports/aa-test ");
-    const alpha = screen.getByRole("option", { name: "alpha (FILE)" }) as HTMLOptionElement;
+    const alpha = screen.getByRole("option", { name: "alpha (File)" }) as HTMLOptionElement;
     alpha.selected = true;
     fireEvent.change(alpha.closest("select")!);
     create();

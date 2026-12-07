@@ -715,6 +715,9 @@ export type PulpDebRepositoryDetail = {
   kind: "deb";
   pulp_href: string;
   name: string;
+  pulp_created: string | null;
+  versions_href: string | null;
+  latest_version_href: string | null;
   description: string | null;
   retain_repo_versions: number | null;
   retain_checkpoints: number | null;
@@ -802,6 +805,8 @@ export type RepositoryCreatePayload = {
   retain_package_versions?: number | null;
   /** file */
   manifest?: string | null;
+  /** Types without a hand-written form: editableRepoFields values by name. */
+  extra?: Record<string, string | boolean | null>;
 };
 
 /** Per-type counts in repository version content_summary (e.g. rpm.package). */

@@ -166,6 +166,8 @@ const KEY_VALIDATORS: Record<keyof PulpPluginDescriptor, Validator> = {
   repositoryPath: nonEmptyStringValidator("repositoryPath"),
   remotePath: nonEmptyStringValidator("remotePath"),
   remoteUrlPlaceholder: nonEmptyStringValidator("remoteUrlPlaceholder"),
+  remoteUrlMarker: nonEmptyStringValidator("remoteUrlMarker"),
+  remoteNamePlaceholder: nonEmptyStringValidator("remoteNamePlaceholder"),
   publicationPath: (value) =>
     value === null || typeof value === "string" ? null : '"publicationPath" must be a string or null',
   distributionPath: nonEmptyStringValidator("distributionPath"),
@@ -184,7 +186,7 @@ const KEY_VALIDATORS: Record<keyof PulpPluginDescriptor, Validator> = {
 
 const DESCRIPTOR_KEYS = new Set(Object.keys(KEY_VALIDATORS));
 
-/** Every descriptor key but publicationDefaults, editableRepoFields and baseFieldHints, the type's optional ones. */
+/** Every descriptor key but remoteUrlMarker, remoteNamePlaceholder, publicationDefaults, editableRepoFields and baseFieldHints, the type's optional ones. */
 const REQUIRED_KEYS: readonly (keyof PulpPluginDescriptor)[] = [
   "kind",
   "label",

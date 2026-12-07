@@ -21,9 +21,9 @@ function RepositoryVersionInner() {
   const searchParams = useSearchParams();
   const pulpHref = searchParams.get("pulp_href")?.trim() ?? "";
   const kindParam = searchParams.get("kind");
-  const { getPlugin, isPluginKind } = usePulpPluginsContext();
-  const kind = isPluginKind(kindParam) ? kindParam : "rpm";
-  const plugin = getPlugin(kind);
+  const { findPlugin, findPluginForRepositoryHref, isRegistryLoaded } = usePulpPluginsContext();
+  const plugin = findPluginForRepositoryHref(pulpHref) ?? (kindParam ? findPlugin(kindParam) : null);
+  const kind = plugin?.kind ?? null;
 
   const { sessionUser, isLoading, isCheckingSession, hasSession, error, setError, logout } =
     usePulpAuthContext();
@@ -37,18 +37,18 @@ function RepositoryVersionInner() {
   const [repairResult, setRepairResult] = useState<RepositoryVersionRepairResult | null>(null);
 
   useEffect(() => {
-    if (!hasSession || !pulpHref) {
+    if (!hasSession || !pulpHref || !kind) {
       setVersion(null);
       return;
     }
 
     let active = true;
 
-    async function load() {
+    async function load(versionKind: string) {
       setIsLoadingVersion(true);
       setError(null);
       try {
-        const data = await pulpRepositoryManagementService.getRepositoryVersion(kind, pulpHref);
+        const data = await pulpRepositoryManagementService.getRepositoryVersion(versionKind, pulpHref);
         if (!active) return;
         setVersion(data);
       } catch (e) {
@@ -61,7 +61,7 @@ function RepositoryVersionInner() {
       }
     }
 
-    void load();
+    void load(kind);
 
     return () => {
       active = false;
@@ -69,7 +69,7 @@ function RepositoryVersionInner() {
   }, [hasSession, pulpHref, kind, setError]);
 
   async function handleDelete() {
-    if (!version || !pulpHref) return;
+    if (!version || !pulpHref || !kind) return;
     if (
       !window.confirm(
         `Delete repository version ${version.number}? This cannot be undone. Pulp may reject removal of the latest version.`
@@ -98,7 +98,7 @@ function RepositoryVersionInner() {
   }
 
   async function handleRepair() {
-    if (!version || !pulpHref) return;
+    if (!version || !pulpHref || !kind) return;
     if (
       !window.confirm(
         `Repair repository version ${version.number}? This can be slow on large repositories.`
@@ -130,7 +130,7 @@ function RepositoryVersionInner() {
 
   return (
     <AdminShell
-      title={`${plugin.label} repository version`}
+      title={plugin ? `${plugin.label} repository version` : "Repository version"}
       description="Single version instance from Pulp (GET/DELETE …/versions/{n}/)."
       hasSession={hasSession}
       sessionUser={sessionUser}
@@ -142,6 +142,10 @@ function RepositoryVersionInner() {
         <Card>Checking existing session...</Card>
       ) : !pulpHref ? (
         <Card>Missing pulp_href query parameter (use a version href ending in /versions/…/).</Card>
+      ) : !plugin && !isRegistryLoaded ? (
+        <Card>Loading…</Card>
+      ) : !plugin ? (
+        <Card>Unknown repository type for &quot;{pulpHref}&quot;.</Card>
       ) : !version && !isLoadingVersion ? (
         <Card>Version not found or could not be loaded.</Card>
       ) : version ? (

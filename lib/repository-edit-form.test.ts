@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   debDetailToForm,
   fileDetailToForm,
+  hasHandWrittenRepositoryForm,
   retainCheckpointsProblem,
   rpmDetailToForm,
 } from "@/lib/repository-edit-form";
@@ -59,6 +60,10 @@ const fullDebDetail: PulpDebRepositoryDetail = {
   kind: "deb",
   pulp_href: "/pulp/api/v3/repositories/deb/apt/55555555-5555-5555-5555-555555555555/",
   name: "full-deb",
+  pulp_created: "2026-01-01T00:00:00Z",
+  versions_href: "/pulp/api/v3/repositories/deb/apt/55555555-5555-5555-5555-555555555555/versions/",
+  latest_version_href:
+    "/pulp/api/v3/repositories/deb/apt/55555555-5555-5555-5555-555555555555/versions/1/",
   description: "A full deb repository",
   retain_repo_versions: 3,
   retain_checkpoints: 2,
@@ -71,6 +76,9 @@ const minimalDebDetail: PulpDebRepositoryDetail = {
   kind: "deb",
   pulp_href: "/pulp/api/v3/repositories/deb/apt/77777777-7777-7777-7777-777777777777/",
   name: "minimal-deb",
+  pulp_created: null,
+  versions_href: null,
+  latest_version_href: null,
   description: null,
   retain_repo_versions: null,
   retain_checkpoints: null,
@@ -257,5 +265,15 @@ describe("retain_checkpoints", () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "2", true, {}]) {
       expect(retainCheckpointsProblem(bad)).toBe("Retain checkpoints must be a whole number of at least 1.");
     }
+  });
+});
+
+describe("hasHandWrittenRepositoryForm", () => {
+  it("is true for the kinds with their own edit form", () => {
+    for (const kind of ["rpm", "deb", "file"]) expect(hasHandWrittenRepositoryForm(kind)).toBe(true);
+  });
+
+  it("is false for every other kind, which uses the generic form", () => {
+    for (const kind of ["maven", "ansible"]) expect(hasHandWrittenRepositoryForm(kind)).toBe(false);
   });
 });

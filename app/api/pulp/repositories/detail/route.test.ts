@@ -41,6 +41,7 @@ import { GET } from "@/app/api/pulp/repositories/detail/route";
 const MAVEN_HREF = "/pulp/api/v3/repositories/maven/maven/0001/";
 const ANSIBLE_HREF = "/pulp/api/v3/repositories/ansible/ansible/0002/";
 const RPM_HREF = "/pulp/api/v3/repositories/rpm/rpm/0003/";
+const DEB_HREF = "/pulp/api/v3/repositories/deb/apt/0005/";
 
 const commonRow = {
   name: "repo",
@@ -54,7 +55,7 @@ const commonRow = {
 };
 
 function detail(href: string) {
-  return GET(new Request(`http://pulp.test/api/pulp/repositories/detail?pulp_href=${encodeURIComponent(href)}`));
+  return GET(new Request(`http://pulp.test/api/pulp/repositories/detail?pulp_href=${encodeURIComponent(href)}`), undefined);
 }
 
 describe("GET /api/pulp/repositories/detail", () => {
@@ -108,6 +109,17 @@ describe("GET /api/pulp/repositories/detail", () => {
     expect(body.kind).toBe("rpm");
     expect(body).toHaveProperty("sqlite_metadata");
     expect(body).not.toHaveProperty("extra");
+  });
+
+  it("returns the created date and version links for a deb repository", async () => {
+    const response = await detail(DEB_HREF);
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.kind).toBe("deb");
+    expect(body.pulp_created).toBe(commonRow.pulp_created);
+    expect(body.versions_href).toBe(commonRow.versions_href);
+    expect(body.latest_version_href).toBe(commonRow.latest_version_href);
   });
 
   it("answers 400 for an href that matches no repository type, without calling Pulp", async () => {

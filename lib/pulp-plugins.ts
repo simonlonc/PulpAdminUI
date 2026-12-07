@@ -131,6 +131,10 @@ export type PulpPluginDescriptor = {
   remotePath: string;
   /** Placeholder shown in the remote URL field of the create/edit form. */
   remoteUrlPlaceholder: string;
+  /** What the upstream URL contains (`repodata/`, `dists/`), named in the remote form's hint. */
+  remoteUrlMarker?: string;
+  /** Placeholder shown in the remote Name field of the create form. */
+  remoteNamePlaceholder?: string;
   /** null when the plugin has no publications endpoint. */
   publicationPath: string | null;
   /** Distribution list/create endpoint for this plugin. */
@@ -175,6 +179,8 @@ export const PULP_PLUGINS: readonly PulpPluginDescriptor[] = [
     repositoryPath: "/repositories/rpm/rpm/",
     remotePath: "/remotes/rpm/rpm/",
     remoteUrlPlaceholder: "https://dl.fedoraproject.org/pub/epel/9/Everything/x86_64/",
+    remoteUrlMarker: "repodata/",
+    remoteNamePlaceholder: "epel-9",
     publicationPath: "/publications/rpm/rpm/",
     distributionPath: "/distributions/rpm/rpm/",
     contentEndpoints: [
@@ -234,6 +240,8 @@ export const PULP_PLUGINS: readonly PulpPluginDescriptor[] = [
     repositoryPath: "/repositories/deb/apt/",
     remotePath: "/remotes/deb/apt/",
     remoteUrlPlaceholder: "http://deb.debian.org/debian",
+    remoteUrlMarker: "dists/",
+    remoteNamePlaceholder: "debian-bookworm",
     publicationPath: "/publications/deb/apt/",
     distributionPath: "/distributions/deb/apt/",
     contentEndpoints: [
@@ -305,6 +313,7 @@ export const PULP_PLUGINS: readonly PulpPluginDescriptor[] = [
     repositoryPath: "/repositories/file/file/",
     remotePath: "/remotes/file/file/",
     remoteUrlPlaceholder: "https://example.com/path/to/PULP_MANIFEST",
+    remoteUrlMarker: "PULP_MANIFEST",
     publicationPath: "/publications/file/file/",
     distributionPath: "/distributions/file/file/",
     contentEndpoints: [

@@ -6,14 +6,18 @@ import { RemoteFormModal } from "@/components/pulp/remote-form-modal";
 import { PULP_PLUGINS } from "@/lib/pulp-plugins";
 import type { PulpRemote } from "@/services/pulp/types";
 
-const rpm = PULP_PLUGINS.find((plugin) => plugin.kind === "rpm")!;
+const pluginOf = (kind: string) => PULP_PLUGINS.find((plugin) => plugin.kind === kind)!;
+
+const rpm = pluginOf("rpm");
+let currentPlugin = rpm;
 
 vi.mock("@/components/pulp/plugins-context", () => ({
-  usePulpPluginsContext: () => ({ getPlugin: () => rpm }),
+  usePulpPluginsContext: () => ({ getPlugin: () => currentPlugin }),
 }));
 
 afterEach(() => {
   cleanup();
+  currentPlugin = rpm;
 });
 
 const remote: PulpRemote = {
@@ -38,10 +42,11 @@ const remote: PulpRemote = {
   headers: [],
 };
 
-function renderModal(editing: PulpRemote | null) {
+function renderModal(editing: PulpRemote | null, kind = "rpm") {
+  currentPlugin = pluginOf(kind);
   return render(
     <RemoteFormModal
-      kind="rpm"
+      kind={kind}
       editing={editing}
       onClose={() => {}}
       onSaved={() => {}}
@@ -90,5 +95,49 @@ describe("RemoteFormModal Advanced section", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByRole("alert").textContent).toBe("Rate limit must be a whole number.");
     expect(details(container).open).toBe(true);
+  });
+});
+
+describe("RemoteFormModal create copy", () => {
+  const nameInput = () => screen.getByLabelText("Name") as HTMLInputElement;
+
+  it("takes the title, hint and name placeholder of a kind with no curated copy from its descriptor", () => {
+    renderModal(null, "maven");
+    expect(screen.getByRole("heading", { name: "New Maven remote" })).toBeTruthy();
+    expect(screen.getByText(/Points at an upstream Maven repository\./)).toBeTruthy();
+    expect(screen.queryByText(/PULP_MANIFEST/)).toBeNull();
+    expect(screen.queryByText(/the URL containing/)).toBeNull();
+    expect(nameInput().placeholder).toBe("my-maven-remote");
+  });
+
+  it("names repodata/ and suggests epel-9 for rpm", () => {
+    renderModal(null, "rpm");
+    expect(screen.getByRole("heading", { name: "New RPM remote" })).toBeTruthy();
+    expect(screen.getByText("repodata/").className).toContain("font-mono");
+    expect(screen.getByText(/Points at an upstream RPM repository/).textContent).toBe(
+      "Points at an upstream RPM repository (the URL containing repodata/)."
+    );
+    expect(nameInput().placeholder).toBe("epel-9");
+  });
+
+  it("names dists/ and suggests debian-bookworm for deb", () => {
+    renderModal(null, "deb");
+    expect(screen.getByRole("heading", { name: "New Debian remote" })).toBeTruthy();
+    expect(screen.getByText("dists/")).toBeTruthy();
+    expect(nameInput().placeholder).toBe("debian-bookworm");
+  });
+
+  it("names PULP_MANIFEST and falls back to my-file-remote for file", () => {
+    renderModal(null, "file");
+    expect(screen.getByRole("heading", { name: "New File remote" })).toBeTruthy();
+    expect(screen.getByText("PULP_MANIFEST")).toBeTruthy();
+    expect(nameInput().placeholder).toBe("my-file-remote");
+  });
+
+  it("keeps the Edit remote title and shows the remote name instead of the hint", () => {
+    renderModal(remote, "maven");
+    expect(screen.getByRole("heading", { name: "Edit remote" })).toBeTruthy();
+    expect(screen.getByText("epel")).toBeTruthy();
+    expect(screen.queryByText(/Points at an upstream/)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePulpPluginsContext } from "./plugins-context";
 import { PulpRepositoryOption } from "./use-pulp-repository-options";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ export function ExporterFields({
   keepListed = [],
   disabled,
 }: ExporterFieldsProps) {
+  const { findPlugin } = usePulpPluginsContext();
   const unlisted = keepListed.filter(
     (href) => !repositoryOptions.some((repository) => repository.href === href)
   );
@@ -77,7 +79,7 @@ export function ExporterFields({
         >
           {repositoryOptions.map((repository) => (
             <option key={repository.href} value={repository.href}>
-              {repository.name} ({repository.kind.toUpperCase()})
+              {repository.name} ({findPlugin(repository.kind)?.label ?? repository.kind})
             </option>
           ))}
           {unlisted.map((href) => (

@@ -133,3 +133,38 @@ describe("repository edit form (generic) editable fields", () => {
     expect(screen.getByText("Publish repository")).toBeTruthy();
   });
 });
+
+describe.each(Object.keys(forms) as (keyof typeof forms)[])("repository edit form (%s) distribute checkbox", (kind) => {
+  it("renders the Create or update distribution checkbox", () => {
+    render(forms[kind](base));
+    expect(screen.getByLabelText("Create or update distribution")).toBeTruthy();
+  });
+
+  it("calls setSaveAlsoDistribute(true) when the checkbox is ticked", () => {
+    const setSaveAlsoDistribute = vi.fn();
+    render(
+      kind === "file"
+        ? <RepositoryEditFileForm {...formProps} setSaveAlsoDistribute={setSaveAlsoDistribute} value={base} onChange={() => {}} />
+        : kind === "deb"
+          ? <RepositoryEditDebForm {...formProps} setSaveAlsoDistribute={setSaveAlsoDistribute} value={base} onChange={() => {}} />
+          : kind === "rpm"
+            ? <RepositoryEditRpmForm {...formProps} setSaveAlsoDistribute={setSaveAlsoDistribute} value={base} onChange={() => {}} />
+            : <RepositoryEditGenericForm {...formProps} setSaveAlsoDistribute={setSaveAlsoDistribute} fields={[]} supportsPublish={false} value={base} onChange={() => {}} />
+    );
+    const checkbox = screen.getByLabelText("Create or update distribution") as HTMLInputElement;
+    fireEvent.click(checkbox);
+    expect(setSaveAlsoDistribute).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("deb and file forms", () => {
+  it("deb form does not show RPM-only message", () => {
+    render(forms.deb(base));
+    expect(screen.queryByText(/RPM-only/)).toBeNull();
+  });
+
+  it("file form does not show only-for-RPM message", () => {
+    render(forms.file(base));
+    expect(screen.queryByText(/only for RPM/)).toBeNull();
+  });
+});

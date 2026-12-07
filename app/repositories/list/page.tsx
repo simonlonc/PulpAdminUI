@@ -289,7 +289,7 @@ function RepositoriesListPageContent() {
             {publishResult ? (
               <div className="rounded-lg border border-emerald-300/80 bg-emerald-50/90 p-4 text-sm dark:border-emerald-800 dark:bg-emerald-950/35">
                 <p className="font-medium text-emerald-900 dark:text-emerald-100">
-                  Published “{publishResult.repoName}” ({kind.toUpperCase()})
+                  Published “{publishResult.repoName}” ({getPlugin(kind).label})
                 </p>
                 {publishResult.publication ? (
                   <p className="mt-2 break-all font-mono text-xs text-emerald-800 dark:text-emerald-200/90">
@@ -369,7 +369,7 @@ function RepositoriesListPageContent() {
             {syncResult ? (
               <div className="rounded-lg border border-violet-300/80 bg-violet-50/90 p-4 text-sm dark:border-violet-800 dark:bg-violet-950/35">
                 <p className="font-medium text-violet-900 dark:text-violet-100">
-                  Sync dispatched for “{syncResult.repoName}” ({kind.toUpperCase()})
+                  Sync dispatched for “{syncResult.repoName}” ({getPlugin(kind).label})
                 </p>
                 <p className="mt-1 text-violet-800 dark:text-violet-200/90">
                   The sync runs in the background; open the task to follow its progress. A new
