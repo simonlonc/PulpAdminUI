@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FilesystemExportRunModal } from "@/components/pulp/filesystem-export-run-modal";
+import { PULP_PLUGINS } from "@/lib/pulp-plugins";
 import type { PulpPublicationOption } from "@/components/pulp/use-pulp-publication-options";
 import type { PulpRepositoryOption } from "@/components/pulp/use-pulp-repository-options";
 import type { PulpFilesystemExporter } from "@/services/pulp/types";
@@ -28,6 +29,11 @@ vi.mock("@/components/pulp/use-pulp-repository-options", () => ({
 }));
 vi.mock("@/components/pulp/use-pulp-publication-options", () => ({
   usePulpPublicationOptions: () => ({ publicationOptions }),
+}));
+vi.mock("@/components/pulp/plugins-context", () => ({
+  usePulpPluginsContext: () => ({
+    findPlugin: (kind: string) => PULP_PLUGINS.find((p) => p.kind === kind) ?? null,
+  }),
 }));
 
 const exporter = {
@@ -99,7 +105,7 @@ describe("FilesystemExportRunModal", () => {
     render(<FilesystemExportRunModal exporter={exporter} onClose={onClose} />);
     fireEvent.change(sourceSelect(), { target: { value: "repository_version" } });
 
-    expect((screen.getByRole("option", { name: "alpha (FILE)" }) as HTMLOptionElement).disabled).toBe(false);
+    expect((screen.getByRole("option", { name: "alpha (File)" }) as HTMLOptionElement).disabled).toBe(false);
     expect(
       (screen.getByRole("option", { name: "beta (RPM, no versions)" }) as HTMLOptionElement).disabled
     ).toBe(true);

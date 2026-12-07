@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useId, useState } from "react";
+import { usePulpPluginsContext } from "./plugins-context";
 import { usePulpPublicationOptions } from "./use-pulp-publication-options";
 import { usePulpRepositoryOptions } from "./use-pulp-repository-options";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export type FilesystemExportRunModalProps = {
 };
 
 export function FilesystemExportRunModal({ exporter, onClose }: FilesystemExportRunModalProps) {
+  const { findPlugin } = usePulpPluginsContext();
   const { repositoryOptions, isLoading: repositoryOptionsLoading } = usePulpRepositoryOptions(true);
   const { publicationOptions } = usePulpPublicationOptions(true);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -196,7 +198,7 @@ export function FilesystemExportRunModal({ exporter, onClose }: FilesystemExport
                       value={option.href}
                       disabled={option.latestVersionHref === null}
                     >
-                      {option.name} ({option.kind.toUpperCase()}
+                      {option.name} ({findPlugin(option.kind)?.label ?? option.kind}
                       {option.latestVersionHref === null ? ", no versions" : ""})
                     </option>
                   ))}

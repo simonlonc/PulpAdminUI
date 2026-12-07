@@ -43,7 +43,10 @@ vi.mock("@/components/pulp/auth-context", () => ({
   }),
 }));
 vi.mock("@/components/pulp/plugins-context", () => ({
-  usePulpPluginsContext: () => ({ plugins: PULP_PLUGINS }),
+  usePulpPluginsContext: () => ({
+    plugins: PULP_PLUGINS,
+    findPlugin: (kind: string) => PULP_PLUGINS.find((p) => p.kind === kind) ?? null,
+  }),
 }));
 vi.mock("@/components/pulp/use-require-auth", () => ({ useRequireAuth: () => false }));
 vi.mock("@/components/pulp/use-pulp-object-permissions", () => ({

@@ -236,7 +236,7 @@ export function RepositorySyncModal({
                 {isLoadingRemotes
                   ? "Loading remotes…"
                   : remotes.length === 0
-                    ? `No ${kind.toUpperCase()} remotes found`
+                    ? `No ${plugin.label} remotes found`
                     : "Select a remote…"}
               </option>
               {remotes.map((remote) => (

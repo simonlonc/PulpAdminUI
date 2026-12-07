@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ExporterEditModal } from "@/components/pulp/exporter-edit-modal";
+import { PULP_PLUGINS } from "@/lib/pulp-plugins";
 import type { PulpRepositoryOption } from "@/components/pulp/use-pulp-repository-options";
 import type { PulpExporter } from "@/services/pulp/types";
 
@@ -10,6 +11,11 @@ const { updateMock } = vi.hoisted(() => ({ updateMock: vi.fn() }));
 
 vi.mock("@/services/pulp/export-service", () => ({
   pulpExportService: { update: updateMock },
+}));
+vi.mock("@/components/pulp/plugins-context", () => ({
+  usePulpPluginsContext: () => ({
+    findPlugin: (kind: string) => PULP_PLUGINS.find((p) => p.kind === kind) ?? null,
+  }),
 }));
 
 const REPO_A = "/pulp/api/v3/repositories/file/file/a/";
@@ -62,7 +68,7 @@ describe("ExporterEditModal", () => {
     expect((screen.getByLabelText(/^Path/) as HTMLInputElement).value).toBe(
       "/var/lib/pulp/exports/nightly"
     );
-    expect(option("alpha (FILE)").selected).toBe(true);
+    expect(option("alpha (File)").selected).toBe(true);
     expect(option("beta (RPM)").selected).toBe(false);
   });
 

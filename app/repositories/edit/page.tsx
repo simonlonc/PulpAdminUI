@@ -132,7 +132,7 @@ function RepositoriesEditInner() {
               ? {
                   ...line,
                   phase: "done" as const,
-                  detail: `${detail.kind.toUpperCase()} · ${detail.name}`,
+                  detail: `${findPlugin(detail.kind)?.label ?? detail.kind} · ${detail.name}`,
                 }
               : line
           )
@@ -161,6 +161,7 @@ function RepositoriesEditInner() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reloading when the registry arrives would refetch the repository; the label is cosmetic
   }, [hasSession, pulpHref, setError]);
 
   useEffect(() => {
@@ -411,7 +412,7 @@ function RepositoriesEditInner() {
   const missingParams = !pulpHref;
   const kindMismatch =
     loadedKind !== null && kindParam !== loadedKind
-      ? `This href is a ${loadedKind.toUpperCase()} repository; list opened it as ${kindParam.toUpperCase()}.`
+      ? `This href is a ${findPlugin(loadedKind)?.label ?? loadedKind} repository; list opened it as ${findPlugin(kindParam)?.label ?? kindParam}.`
       : null;
 
   return (
@@ -453,7 +454,7 @@ function RepositoriesEditInner() {
           ) : null}
 
           <Card>
-            <CardTitle>Repository {loadedKind ? `(${loadedKind.toUpperCase()})` : ""}</CardTitle>
+            <CardTitle>Repository {loadedKind ? `(${findPlugin(loadedKind)?.label ?? loadedKind})` : ""}</CardTitle>
             <CardContent className="space-y-3">
               <p className="break-all font-mono text-xs text-zinc-600 dark:text-zinc-400">
                 {rpmMeta?.pulp_href ?? pulpHref}
