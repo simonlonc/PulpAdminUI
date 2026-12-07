@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   debDetailToForm,
   fileDetailToForm,
+  hasHandWrittenRepositoryForm,
   retainCheckpointsProblem,
   rpmDetailToForm,
 } from "@/lib/repository-edit-form";
@@ -264,5 +265,15 @@ describe("retain_checkpoints", () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "2", true, {}]) {
       expect(retainCheckpointsProblem(bad)).toBe("Retain checkpoints must be a whole number of at least 1.");
     }
+  });
+});
+
+describe("hasHandWrittenRepositoryForm", () => {
+  it("is true for the kinds with their own edit form", () => {
+    for (const kind of ["rpm", "deb", "file"]) expect(hasHandWrittenRepositoryForm(kind)).toBe(true);
+  });
+
+  it("is false for every other kind, which uses the generic form", () => {
+    for (const kind of ["maven", "ansible"]) expect(hasHandWrittenRepositoryForm(kind)).toBe(false);
   });
 });

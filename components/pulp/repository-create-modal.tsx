@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useId, useState } from "react";
 import { usePulpPluginsContext } from "./plugins-context";
+import { RepositoryExtraFields } from "./repository-extra-fields";
 import { RetainCheckpointsSection } from "./retain-checkpoints-section";
 import { Button } from "@/components/ui/button";
 import { CircleHelp } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { type PulpPluginKind } from "@/lib/pulp-plugins";
-import { retainCheckpointsProblem } from "@/lib/repository-edit-form";
+import { hasHandWrittenRepositoryForm, retainCheckpointsProblem } from "@/lib/repository-edit-form";
 import { pulpRemoteService, type PulpRemoteSummary } from "@/services/pulp/remote-service";
 import {
   pulpRepositoryManagementService,
@@ -45,6 +46,7 @@ export function RepositoryCreateModal({
   const [createRemote, setCreateRemote] = useState("");
   const [createAutopublish, setCreateAutopublish] = useState(false);
   const [createManifest, setCreateManifest] = useState("");
+  const [createExtra, setCreateExtra] = useState<Record<string, string | boolean | null>>({});
   const [createRetainCheckpoints, setCreateRetainCheckpoints] = useState<number | null>(null);
   const [createNamingHintOpen, setCreateNamingHintOpen] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -54,11 +56,15 @@ export function RepositoryCreateModal({
   // this map has not reached yet reads as an empty list rather than undefined.
   const [remotesByKind, setRemotesByKind] = useState<Record<PulpPluginKind, PulpRemoteSummary[]>>({});
 
+  const createPlugin = getPlugin(createKind);
+  const handWritten = hasHandWrittenRepositoryForm(createKind);
+
   function resetCreateRepositoryFields() {
     setCreateDescription("");
     setCreateRemote("");
     setCreateAutopublish(false);
     setCreateManifest("");
+    setCreateExtra({});
     setCreateRetainCheckpoints(null);
   }
 
@@ -126,7 +132,7 @@ export function RepositoryCreateModal({
     setIsCreating(true);
     setCreateResult(null);
     try {
-      const extraRepoFields = getPlugin(createKind).extraRepoFields;
+      const extraRepoFields = createPlugin.extraRepoFields;
       const payload: RepositoryCreatePayload = {
         pulp_labels: {},
         name: trimmed,
@@ -135,11 +141,14 @@ export function RepositoryCreateModal({
         retain_checkpoints: createRetainCheckpoints,
         remote: createRemote.trim() === "" ? null : createRemote.trim(),
       };
-      if (extraRepoFields.includes("autopublish")) {
+      if (handWritten && extraRepoFields.includes("autopublish")) {
         payload.autopublish = createAutopublish;
       }
-      if (extraRepoFields.includes("manifest")) {
+      if (handWritten && extraRepoFields.includes("manifest")) {
         payload.manifest = createManifest.trim() === "" ? null : createManifest.trim();
+      }
+      if (!handWritten && Object.keys(createExtra).length > 0) {
+        payload.extra = createExtra;
       }
 
       const result = await pulpRepositoryManagementService.create(createKind, payload);
@@ -226,7 +235,10 @@ export function RepositoryCreateModal({
           <FormField label="Type">
             <select
               value={createKind}
-              onChange={(event) => setCreateKind(event.target.value as PulpPluginKind)}
+              onChange={(event) => {
+                setCreateKind(event.target.value as PulpPluginKind);
+                setCreateExtra({});
+              }}
               disabled={isCreating}
               className={selectClassName}
             >
@@ -275,7 +287,7 @@ export function RepositoryCreateModal({
                 ))}
               </select>
             </FormField>
-            {createKind === "rpm" || createKind === "file" ? (
+            {handWritten && createPlugin.extraRepoFields.includes("autopublish") ? (
               <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-800 dark:text-zinc-200">
                 <input
                   type="checkbox"
@@ -287,7 +299,7 @@ export function RepositoryCreateModal({
                 Autopublish new repository versions after sync
               </label>
             ) : null}
-            {createKind === "file" ? (
+            {handWritten && createPlugin.extraRepoFields.includes("manifest") ? (
               <FormField label="Manifest filename">
                 <Input
                   value={createManifest}
@@ -296,6 +308,14 @@ export function RepositoryCreateModal({
                   placeholder="Optional — defaults to PULP_MANIFEST"
                 />
               </FormField>
+            ) : null}
+            {!handWritten ? (
+              <RepositoryExtraFields
+                fields={createPlugin.editableRepoFields ?? []}
+                value={createExtra}
+                onChange={setCreateExtra}
+                disabled={isCreating}
+              />
             ) : null}
           </div>
           <RetainCheckpointsSection

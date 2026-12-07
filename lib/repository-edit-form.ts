@@ -32,6 +32,11 @@ export function retainRepoVersionsProblem(value: unknown): string | null {
     : RETAIN_REPO_VERSIONS_PROBLEM;
 }
 
+/** rpm, deb and file have their own edit form; every other kind uses the generic one. */
+export function hasHandWrittenRepositoryForm(kind: string): boolean {
+  return kind === "rpm" || kind === "deb" || kind === "file";
+}
+
 export const checksumAlgorithms = ["sha256", "sha1", "md5", "sha224", "sha384", "sha512"] as const;
 
 export function rpmDetailToForm(d: PulpRpmRepositoryDetail): RepositoryUpdatePayload {

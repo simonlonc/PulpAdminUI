@@ -35,7 +35,7 @@ function parseNullableInt(value: unknown): number | null {
 }
 
 /**
- * Common create fields plus the plugin's extraRepoFields (see lib/pulp-plugins.ts).
+ * Common create fields plus the plugin's extraRepoFields and editableRepoFields (see lib/pulp-plugins.ts).
  * Deprecated/read-only RPM fields (checksum types, gpgcheck, sqlite_metadata) must not
  * be sent on create (pulp_rpm 3.30+), so they are skipped here even though PATCH sends them.
  */
@@ -73,6 +73,21 @@ function buildCreateBody(
         body.manifest = trimOrNull(raw.manifest);
         break;
     }
+  }
+
+  // The generic edit form's fields (see editableRepoFields), sent only when the body names them,
+  // so a form that does not render a field never sets it. A derived kind's extraRepoFields lists
+  // these same names, and the switch above may already have written one (autopublish, say) from
+  // a top-level key the create dialog never sends, so the value in `extra` wins.
+  const extra =
+    raw.extra && typeof raw.extra === "object" && !Array.isArray(raw.extra)
+      ? (raw.extra as Record<string, unknown>)
+      : {};
+  for (const field of plugin.editableRepoFields ?? []) {
+    if (!Object.hasOwn(extra, field.name)) continue;
+    const value = extra[field.name];
+    body[field.name] =
+      field.type === "boolean" ? Boolean(value) : trimOrNull(typeof value === "string" ? value : null);
   }
 
   return body;

@@ -7,6 +7,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { PulpRemoteField } from "@/lib/pulp-plugins";
 import { RemoteSelect } from "./remote-select";
+import { RepositoryExtraFields } from "./repository-extra-fields";
 import { RetainCheckpointsSection } from "./retain-checkpoints-section";
 import type { PulpRemote, RepositoryUpdatePayload } from "@/services/pulp/types";
 
@@ -47,7 +48,6 @@ export function RepositoryEditGenericForm({
   onSubmit,
 }: RepositoryEditGenericFormProps) {
   const extra = repo.extra ?? {};
-  const setExtra = (name: string, v: string | boolean) => setRepo({ ...repo, extra: { ...extra, [name]: v } });
 
   return (
     <form className="flex max-w-lg flex-col gap-4" onSubmit={onSubmit}>
@@ -98,25 +98,11 @@ export function RepositoryEditGenericForm({
           onChange={(v) => setRepo({ ...repo, remote: v })}
         />
       </FormField>
-      {fields.map((field) =>
-        field.type === "boolean" ? (
-          <label key={field.name} className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={extra[field.name] === true}
-              onChange={(e) => setExtra(field.name, e.target.checked)}
-            />
-            {field.label}
-          </label>
-        ) : (
-          <FormField key={field.name} label={`${field.label} (optional)`}>
-            <Input
-              value={typeof extra[field.name] === "string" ? (extra[field.name] as string) : ""}
-              onChange={(e) => setExtra(field.name, e.target.value)}
-            />
-          </FormField>
-        )
-      )}
+      <RepositoryExtraFields
+        fields={fields}
+        value={extra}
+        onChange={(next) => setRepo({ ...repo, extra: next })}
+      />
       <RetainCheckpointsSection
         value={repo.retain_checkpoints}
         onChange={(v) => setRepo({ ...repo, retain_checkpoints: v })}

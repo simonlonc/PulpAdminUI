@@ -805,6 +805,8 @@ export type RepositoryCreatePayload = {
   retain_package_versions?: number | null;
   /** file */
   manifest?: string | null;
+  /** Types without a hand-written form: editableRepoFields values by name. */
+  extra?: Record<string, string | boolean | null>;
 };
 
 /** Per-type counts in repository version content_summary (e.g. rpm.package). */

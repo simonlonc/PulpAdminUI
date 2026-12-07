@@ -7,6 +7,19 @@ import { findPluginForRemoteHrefIn, PULP_PLUGINS } from "@/lib/pulp-plugins";
 
 const file = PULP_PLUGINS.find((plugin) => plugin.kind === "file")!;
 const rpm = PULP_PLUGINS.find((plugin) => plugin.kind === "rpm")!;
+// A derived-only family: no hand-written form, so the dialog renders its editableRepoFields.
+const ansible = {
+  ...PULP_PLUGINS.find((plugin) => plugin.kind === "maven")!,
+  kind: "ansible",
+  label: "Ansible",
+  repositoryPath: "/repositories/ansible/ansible/",
+  remotePath: "/remotes/ansible/role/",
+  extraRepoFields: ["gpgkey", "last_synced_metadata_time", "private"],
+  editableRepoFields: [
+    { name: "gpgkey", type: "string", label: "Gpgkey" },
+    { name: "private", type: "boolean", label: "Private" },
+  ],
+} as typeof file;
 
 const { createMock, listAllMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
@@ -15,8 +28,8 @@ const { createMock, listAllMock } = vi.hoisted(() => ({
 
 vi.mock("@/components/pulp/plugins-context", () => ({
   usePulpPluginsContext: () => ({
-    plugins: [file, rpm],
-    getPlugin: (kind: string) => (kind === "rpm" ? rpm : file),
+    plugins: [file, rpm, ansible],
+    getPlugin: (kind: string) => (kind === "rpm" ? rpm : kind === "ansible" ? ansible : file),
     findPluginForRemoteHref: (href: string) => findPluginForRemoteHrefIn([file, rpm], href),
   }),
 }));
@@ -118,5 +131,64 @@ describe("RepositoryCreateModal remotes", () => {
     await waitFor(() => expect(options()).toContain("epel — https://r.test/"));
     expect(options()).not.toContain("files — https://f.test/");
     expect(listAllMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RepositoryCreateModal type-specific fields", () => {
+  const autopublish = "Autopublish new repository versions after sync";
+
+  it("shows autopublish and the manifest filename for File, and no descriptor fields", () => {
+    renderModal();
+    expect(screen.getByLabelText(autopublish)).toBeTruthy();
+    expect(screen.getByLabelText("Manifest filename")).toBeTruthy();
+    expect(screen.queryByLabelText("Private")).toBeNull();
+  });
+
+  it("shows autopublish but no manifest filename for RPM", () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "rpm" } });
+    expect(screen.getByLabelText(autopublish)).toBeTruthy();
+    expect(screen.queryByLabelText("Manifest filename")).toBeNull();
+  });
+
+  it("shows the descriptor's fields for a type without a hand-written form", () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "ansible" } });
+    expect(screen.queryByLabelText(autopublish)).toBeNull();
+    expect(screen.queryByLabelText("Manifest filename")).toBeNull();
+    expect(screen.getByLabelText("Private")).toBeTruthy();
+    expect(screen.getByLabelText("Gpgkey (optional)")).toBeTruthy();
+  });
+
+  it("sends the ticked field under extra and no top-level autopublish or manifest", async () => {
+    createMock.mockResolvedValue({ ok: true, data: { name: "repo", pulp_href: null, task: null } });
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "ansible" } });
+    fireEvent.click(screen.getByLabelText("Private"));
+    submit("");
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    const payload = createMock.mock.calls[0][1];
+    expect(payload.extra).toEqual({ private: true });
+    expect(payload).not.toHaveProperty("autopublish");
+    expect(payload).not.toHaveProperty("manifest");
+  });
+
+  it("sends no extra for a hand-written type", async () => {
+    createMock.mockResolvedValue({ ok: true, data: { name: "repo", pulp_href: null, task: null } });
+    renderModal();
+    submit("");
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    expect(createMock.mock.calls[0][1]).not.toHaveProperty("extra");
+  });
+
+  it("clears the descriptor's fields when the type changes", () => {
+    renderModal();
+    const type = screen.getByLabelText("Type");
+    fireEvent.change(type, { target: { value: "ansible" } });
+    fireEvent.click(screen.getByLabelText("Private"));
+    expect((screen.getByLabelText("Private") as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(type, { target: { value: "file" } });
+    fireEvent.change(type, { target: { value: "ansible" } });
+    expect((screen.getByLabelText("Private") as HTMLInputElement).checked).toBe(false);
   });
 });
