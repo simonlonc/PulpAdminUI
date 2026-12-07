@@ -354,11 +354,11 @@ function RepositoriesEditInner() {
         }
       }
 
-      if (saveAlsoDistribute && loadedKind === "rpm" && !(saveAlsoPublish && publishFailed)) {
+      if (saveAlsoDistribute && !(saveAlsoPublish && publishFailed)) {
         const distLineId = nextActivityLineId();
         setActivityLog((prev) => [
           ...prev,
-          { id: distLineId, label: "Distribute — create or update RPM distribution", phase: "running" },
+          { id: distLineId, label: `Distribute — create or update ${findPlugin(loadedKind)?.label ?? loadedKind} distribution`, phase: "running" },
         ]);
         try {
           const distributed = await pulpDistributionService.createForRepository(
@@ -519,6 +519,8 @@ function RepositoriesEditInner() {
                   isSubmitting={isSubmitting}
                   saveAlsoPublish={saveAlsoPublish}
                   setSaveAlsoPublish={setSaveAlsoPublish}
+                  saveAlsoDistribute={saveAlsoDistribute}
+                  setSaveAlsoDistribute={setSaveAlsoDistribute}
                   onSubmit={handleSubmit}
                 />
               ) : loadedKind === "file" && fileRepo ? (
@@ -531,6 +533,8 @@ function RepositoriesEditInner() {
                   isSubmitting={isSubmitting}
                   saveAlsoPublish={saveAlsoPublish}
                   setSaveAlsoPublish={setSaveAlsoPublish}
+                  saveAlsoDistribute={saveAlsoDistribute}
+                  setSaveAlsoDistribute={setSaveAlsoDistribute}
                   onSubmit={handleSubmit}
                 />
               ) : otherRepo && loadedKind ? (
@@ -545,6 +549,8 @@ function RepositoriesEditInner() {
                   isSubmitting={isSubmitting}
                   saveAlsoPublish={saveAlsoPublish}
                   setSaveAlsoPublish={setSaveAlsoPublish}
+                  saveAlsoDistribute={saveAlsoDistribute}
+                  setSaveAlsoDistribute={setSaveAlsoDistribute}
                   onSubmit={handleSubmit}
                 />
               ) : null}

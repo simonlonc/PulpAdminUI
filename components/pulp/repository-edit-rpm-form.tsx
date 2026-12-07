@@ -208,7 +208,7 @@ export function RepositoryEditRpmForm({
             checked={saveAlsoDistribute}
             onChange={(e) => setSaveAlsoDistribute(e.target.checked)}
           />
-          Create or update RPM distribution
+          Create or update distribution
         </label>
       </div>
       <div className="flex flex-wrap gap-2">

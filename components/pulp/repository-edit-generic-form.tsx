@@ -25,6 +25,8 @@ export type RepositoryEditGenericFormProps = {
   isSubmitting: boolean;
   saveAlsoPublish: boolean;
   setSaveAlsoPublish: (value: boolean) => void;
+  saveAlsoDistribute: boolean;
+  setSaveAlsoDistribute: (value: boolean) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -40,6 +42,8 @@ export function RepositoryEditGenericForm({
   isSubmitting,
   saveAlsoPublish,
   setSaveAlsoPublish,
+  saveAlsoDistribute,
+  setSaveAlsoDistribute,
   onSubmit,
 }: RepositoryEditGenericFormProps) {
   const extra = repo.extra ?? {};
@@ -117,11 +121,11 @@ export function RepositoryEditGenericForm({
         value={repo.retain_checkpoints}
         onChange={(v) => setRepo({ ...repo, retain_checkpoints: v })}
       />
-      {supportsPublish ? (
-        <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            After save
-          </p>
+      <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+          After save
+        </p>
+        {supportsPublish ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -130,8 +134,16 @@ export function RepositoryEditGenericForm({
             />
             Publish repository
           </label>
-        </div>
-      ) : null}
+        ) : null}
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={saveAlsoDistribute}
+            onChange={(e) => setSaveAlsoDistribute(e.target.checked)}
+          />
+          Create or update distribution
+        </label>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting || !canOnRepo(pulpHref, "change")}>
           {isSubmitting ? "Saving…" : "Save"}
