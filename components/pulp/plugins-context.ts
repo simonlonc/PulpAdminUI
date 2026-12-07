@@ -26,6 +26,8 @@ import { pulpPluginService } from "@/services/pulp/plugin-service";
 
 type PulpPluginsContextValue = {
   plugins: readonly PulpPluginDescriptor[];
+  /** True once the registry fetch has settled, whether it succeeded or failed. */
+  isRegistryLoaded: boolean;
   getPlugin: (kind: PulpPluginKind) => PulpPluginDescriptor;
   findPlugin: (kind: string) => PulpPluginDescriptor | null;
   isPluginKind: (value: unknown) => value is PulpPluginKind;
@@ -39,6 +41,7 @@ const PulpPluginsContext = createContext<PulpPluginsContextValue | null>(null);
 export function PulpPluginsProvider({ children }: { children: ReactNode }) {
   const { hasSession } = usePulpAuthContext();
   const [plugins, setPlugins] = useState<readonly PulpPluginDescriptor[]>(PULP_PLUGINS);
+  const [isRegistryLoaded, setIsRegistryLoaded] = useState(false);
 
   useEffect(() => {
     if (!hasSession) return;
@@ -50,9 +53,11 @@ export function PulpPluginsProvider({ children }: { children: ReactNode }) {
         const nextPlugins = await pulpPluginService.list();
         if (active) {
           setPlugins(nextPlugins);
+          setIsRegistryLoaded(true);
         }
       } catch {
         // Keep the compiled-in PULP_PLUGINS seed; no error banner for this background refresh.
+        if (active) setIsRegistryLoaded(true);
       }
     }
 
@@ -97,6 +102,7 @@ export function PulpPluginsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       plugins,
+      isRegistryLoaded,
       getPlugin,
       findPlugin,
       isPluginKind,
@@ -106,6 +112,7 @@ export function PulpPluginsProvider({ children }: { children: ReactNode }) {
     }),
     [
       plugins,
+      isRegistryLoaded,
       getPlugin,
       findPlugin,
       isPluginKind,
