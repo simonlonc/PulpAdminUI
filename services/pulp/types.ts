@@ -738,10 +738,29 @@ export type PulpFileRepositoryDetail = {
   manifest: string | null;
 };
 
+/**
+ * Every other family: the fields all repositories share, plus the values of the plugin's
+ * editableRepoFields (see lib/pulp-plugins.ts) keyed by Pulp field name.
+ */
+export type PulpGenericRepositoryDetail = {
+  kind: string;
+  pulp_href: string;
+  name: string;
+  pulp_created: string | null;
+  versions_href: string | null;
+  latest_version_href: string | null;
+  description: string | null;
+  retain_repo_versions: number | null;
+  retain_checkpoints: number | null;
+  remote: string | null;
+  extra: Record<string, string | boolean | null>;
+};
+
 export type PulpRepositoryDetail =
   | PulpRpmRepositoryDetail
   | PulpDebRepositoryDetail
-  | PulpFileRepositoryDetail;
+  | PulpFileRepositoryDetail
+  | PulpGenericRepositoryDetail;
 
 /** Common repository update fields plus every plugin-specific field (see extraRepoFields). */
 export type RepositoryUpdatePayload = {
@@ -764,6 +783,8 @@ export type RepositoryUpdatePayload = {
   structured_repo?: boolean;
   /** file */
   manifest?: string | null;
+  /** Every other family: values of the plugin's editableRepoFields, by Pulp field name. */
+  extra?: Record<string, string | boolean | null>;
 };
 
 /** POST /repositories/{plugin}/{type}/ — common create fields plus plugin-specific ones. */

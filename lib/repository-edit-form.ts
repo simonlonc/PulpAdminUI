@@ -1,6 +1,7 @@
 import type {
   PulpDebRepositoryDetail,
   PulpFileRepositoryDetail,
+  PulpGenericRepositoryDetail,
   PulpRpmRepositoryDetail,
   RepositoryUpdatePayload,
 } from "@/services/pulp/types";
@@ -72,6 +73,17 @@ export function fileDetailToForm(d: PulpFileRepositoryDetail): RepositoryUpdateP
     remote: d.remote,
     autopublish: d.autopublish,
     manifest: d.manifest,
+  };
+}
+
+export function genericDetailToForm(d: PulpGenericRepositoryDetail): RepositoryUpdatePayload {
+  return {
+    name: d.name,
+    description: d.description,
+    retain_repo_versions: d.retain_repo_versions,
+    retain_checkpoints: d.retain_checkpoints,
+    remote: d.remote,
+    extra: { ...d.extra },
   };
 }
 

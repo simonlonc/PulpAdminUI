@@ -178,12 +178,13 @@ const KEY_VALIDATORS: Record<keyof PulpPluginDescriptor, Validator> = {
   extraRemoteFields: (value) => arrayProblem("extraRemoteFields", value, remoteFieldProblem),
   extraRepoFields: (value) =>
     isStringArray(value) ? null : '"extraRepoFields" must be an array of strings',
+  editableRepoFields: (value) => arrayProblem("editableRepoFields", value, remoteFieldProblem),
   baseFieldHints: baseFieldHintsProblem,
 };
 
 const DESCRIPTOR_KEYS = new Set(Object.keys(KEY_VALIDATORS));
 
-/** Every descriptor key but publicationDefaults and baseFieldHints, the type's optional ones. */
+/** Every descriptor key but publicationDefaults, editableRepoFields and baseFieldHints, the type's optional ones. */
 const REQUIRED_KEYS: readonly (keyof PulpPluginDescriptor)[] = [
   "kind",
   "label",

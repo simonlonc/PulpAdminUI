@@ -1,23 +1,14 @@
 import { pulpFetch } from "@/lib/pulp";
+import { findPluginForRepositoryHrefIn, type PulpPluginDescriptor } from "@/lib/pulp-plugins";
+import { getPulpPluginRegistry } from "@/lib/pulp-plugin-registry";
 import { PulpApiError, withPulpAuth } from "@/app/api/pulp/_helpers";
 import type {
   PulpDebRepositoryDetail,
   PulpFileRepositoryDetail,
+  PulpGenericRepositoryDetail,
   PulpRpmRepositoryDetail,
 } from "@/services/pulp/types";
 import { normalizePulpHrefToApiPath } from "../_server";
-
-function isRpmRepositoryDetailPath(path: string): boolean {
-  return path.includes("/repositories/rpm/rpm/");
-}
-
-function isDebRepositoryDetailPath(path: string): boolean {
-  return path.includes("/repositories/deb/apt/");
-}
-
-function isFileRepositoryDetailPath(path: string): boolean {
-  return path.includes("/repositories/file/file/");
-}
 
 function strOrNull(row: Record<string, unknown>, key: string): string | null {
   const v = row[key];
@@ -108,6 +99,32 @@ function mapFileDetail(row: Record<string, unknown>, pulpHref: string): PulpFile
   };
 }
 
+/** The fields every repository shares, plus the plugin's editableRepoFields by name. */
+function mapGenericDetail(
+  row: Record<string, unknown>,
+  pulpHref: string,
+  plugin: PulpPluginDescriptor
+): PulpGenericRepositoryDetail {
+  const extra: Record<string, string | boolean | null> = {};
+  for (const field of plugin.editableRepoFields ?? []) {
+    extra[field.name] = field.type === "boolean" ? boolOr(row, field.name, false) : strOrNull(row, field.name);
+  }
+
+  return {
+    kind: plugin.kind,
+    pulp_href: strOrNull(row, "pulp_href") ?? pulpHref,
+    name: strOrNull(row, "name") ?? "",
+    pulp_created: strOrNull(row, "pulp_created"),
+    versions_href: strOrNull(row, "versions_href"),
+    latest_version_href: strOrNull(row, "latest_version_href"),
+    description: strOrNull(row, "description"),
+    retain_repo_versions: numOrNull(row, "retain_repo_versions"),
+    retain_checkpoints: numOrNull(row, "retain_checkpoints"),
+    remote: strOrNull(row, "remote"),
+    extra,
+  };
+}
+
 export const GET = withPulpAuth(async (request, auth) => {
   const url = new URL(request.url);
   const pulpHref = url.searchParams.get("pulp_href")?.trim();
@@ -116,11 +133,8 @@ export const GET = withPulpAuth(async (request, auth) => {
   }
 
   const apiPath = normalizePulpHrefToApiPath(pulpHref, auth);
-  if (
-    !isRpmRepositoryDetailPath(apiPath) &&
-    !isDebRepositoryDetailPath(apiPath) &&
-    !isFileRepositoryDetailPath(apiPath)
-  ) {
+  const plugin = findPluginForRepositoryHrefIn(await getPulpPluginRegistry(auth), apiPath);
+  if (!plugin) {
     return Response.json({ detail: "Invalid repository href." }, { status: 400 });
   }
 
@@ -132,12 +146,15 @@ export const GET = withPulpAuth(async (request, auth) => {
 
   const row = detailResult.data;
 
-  if (isRpmRepositoryDetailPath(apiPath)) {
+  if (plugin.kind === "rpm") {
     return Response.json(mapRpmDetail(row, pulpHref));
   }
-  if (isDebRepositoryDetailPath(apiPath)) {
+  if (plugin.kind === "deb") {
     return Response.json(mapDebDetail(row, pulpHref));
   }
+  if (plugin.kind === "file") {
+    return Response.json(mapFileDetail(row, pulpHref));
+  }
 
-  return Response.json(mapFileDetail(row, pulpHref));
+  return Response.json(mapGenericDetail(row, pulpHref, plugin));
 });

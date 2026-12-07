@@ -321,6 +321,30 @@ function buildExtraRepoFields(
 }
 
 /**
+ * The extra repository fields the generic edit form can render: booleans and strings. Deprecated
+ * fields and date-time strings (sync bookkeeping such as ansible's last_synced_metadata_time) are
+ * left out, as is any other type, since a free-text box for them would post values Pulp rejects.
+ */
+function buildEditableRepoFields(
+  paths: SchemaRecord,
+  schemas: SchemaRecord,
+  repositoryPath: string,
+  excluded: Set<string>
+): PulpRemoteField[] {
+  const fields: PulpRemoteField[] = [];
+  for (const [name, prop] of Object.entries(schemaProperties(postRequestSchema(paths, schemas, repositoryPath)))) {
+    if (excluded.has(name)) continue;
+    const record = asRecord(prop);
+    if (record?.deprecated === true || record?.format === "date-time") continue;
+    const type = propType(prop);
+    if (type !== "boolean" && type !== "string") continue;
+    fields.push({ name, type, label: humanise(name) });
+  }
+  fields.sort((a, b) => a.name.localeCompare(b.name));
+  return fields;
+}
+
+/**
  * pulp_type is not in the spec's content schemas, and a camel-to-snake rule on the response
  * schema name gets it wrong about half the time (file.FileContent -> file.file works,
  * rpm.UpdateRecord -> rpm.advisory does not follow any derivable rule). So this only derives a
@@ -594,6 +618,7 @@ export function derivePulpPlugins(spec: unknown): PulpPluginDescriptor[] {
       syncFields,
       extraRemoteFields: buildExtraRemoteFields(paths, schemas, remotePath, remoteExcluded),
       extraRepoFields: buildExtraRepoFields(paths, schemas, repo.path, repoExcluded),
+      editableRepoFields: buildEditableRepoFields(paths, schemas, repo.path, repoExcluded),
       baseFieldHints: buildBaseFieldHints(paths, schemas, {
         remote: remotePath,
         repository: repo.path,

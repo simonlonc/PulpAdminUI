@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RepositoryEditDebForm } from "@/components/pulp/repository-edit-deb-form";
 import { RepositoryEditFileForm } from "@/components/pulp/repository-edit-file-form";
+import { RepositoryEditGenericForm } from "@/components/pulp/repository-edit-generic-form";
 import { RepositoryEditRpmForm } from "@/components/pulp/repository-edit-rpm-form";
 import type { RepositoryUpdatePayload } from "@/services/pulp/types";
 
@@ -47,6 +48,9 @@ const forms = {
   rpm: (value: RepositoryUpdatePayload, onChange = () => {}) => (
     <RepositoryEditRpmForm {...formProps} value={value} onChange={onChange} />
   ),
+  generic: (value: RepositoryUpdatePayload, onChange = () => {}) => (
+    <RepositoryEditGenericForm {...formProps} fields={[]} supportsPublish={false} value={value} onChange={onChange} />
+  ),
 };
 
 const details = (container: HTMLElement) => container.querySelector("details")!;
@@ -83,5 +87,49 @@ describe.each(Object.keys(forms) as (keyof typeof forms)[])("repository edit for
     expect(details(container).open).toBe(true);
     expect(screen.getByRole("alert").textContent).toBe("Retain checkpoints must be a whole number of at least 1.");
     expect((screen.getByLabelText("Retain checkpoints (optional)") as HTMLInputElement).value).toBe("0");
+  });
+});
+
+describe("repository edit form (generic) editable fields", () => {
+  const fields = [
+    { name: "gpgkey", type: "string" as const, label: "Gpgkey" },
+    { name: "private", type: "boolean" as const, label: "Private" },
+  ];
+
+  function renderGeneric(value: RepositoryUpdatePayload, onChange = vi.fn(), supportsPublish = false) {
+    render(
+      <RepositoryEditGenericForm
+        {...formProps}
+        fields={fields}
+        supportsPublish={supportsPublish}
+        value={value}
+        onChange={onChange}
+      />
+    );
+    return onChange;
+  }
+
+  it("shows each field's stored value", () => {
+    renderGeneric({ ...base, extra: { gpgkey: "KEY", private: true } });
+    expect((screen.getByLabelText("Gpgkey (optional)") as HTMLInputElement).value).toBe("KEY");
+    expect((screen.getByLabelText("Private") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("reports edits into extra, keeping the other fields", () => {
+    const onChange = renderGeneric({ ...base, extra: { gpgkey: null, private: false } });
+    fireEvent.click(screen.getByLabelText("Private"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: "repo", extra: { gpgkey: null, private: true } })
+    );
+    fireEvent.change(screen.getByLabelText("Gpgkey (optional)"), { target: { value: "K" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ extra: { gpgkey: "K", private: false } }));
+  });
+
+  it("offers publishing only when the family supports it", () => {
+    renderGeneric(base);
+    expect(screen.queryByText("Publish repository")).toBeNull();
+    cleanup();
+    renderGeneric(base, vi.fn(), true);
+    expect(screen.getByText("Publish repository")).toBeTruthy();
   });
 });

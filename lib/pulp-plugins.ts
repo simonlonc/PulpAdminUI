@@ -154,6 +154,12 @@ export type PulpPluginDescriptor = {
   /** Writable repository fields beyond the common set, in Pulp field-name form. */
   extraRepoFields: readonly string[];
   /**
+   * The repository fields beyond the common set that the generic edit form renders, typed from
+   * the spec: booleans and strings only, without deprecated or date-time fields. Derived; absent
+   * on the static seed. Families with a hand-written edit form (rpm, deb, file) do not use it.
+   */
+  editableRepoFields?: readonly PulpRemoteField[];
+  /**
    * Hints for the base fields every form of a resource shares and the deriver therefore leaves
    * out of the extra fields, keyed by field name. Derived from the spec; absent on the static seed.
    * Read through getBaseFieldHint.
