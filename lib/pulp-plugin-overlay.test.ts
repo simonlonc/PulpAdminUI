@@ -187,6 +187,23 @@ describe("loadPulpPluginOverlay", () => {
       ]);
     });
 
+    it("accepts remoteUrlMarker and remoteNamePlaceholder and rejects a non-string one", async () => {
+      await writeFile(
+        join(directory, "a.json"),
+        JSON.stringify({ kind: "a", remoteUrlMarker: "index.json", remoteNamePlaceholder: "my-a" })
+      );
+      await writeFile(join(directory, "b.json"), JSON.stringify({ kind: "b", remoteUrlMarker: 1 }));
+      await writeFile(join(directory, "c.json"), JSON.stringify({ kind: "c", remoteNamePlaceholder: "" }));
+      vi.stubEnv("PULP_PLUGIN_DIR", directory);
+
+      const entries = await loadPulpPluginOverlay();
+      expect(entries).toEqual([{ kind: "a", remoteUrlMarker: "index.json", remoteNamePlaceholder: "my-a" }]);
+      expect(logged()).toEqual([
+        expect.objectContaining({ event: "plugin_overlay_entry_invalid", file: join(directory, "b.json") }),
+        expect.objectContaining({ event: "plugin_overlay_entry_invalid", file: join(directory, "c.json") }),
+      ]);
+    });
+
     it("warns when a later file replaces an earlier entry for the same kind", async () => {
       await writeFile(join(directory, "a.json"), JSON.stringify({ kind: "widget" }));
       await writeFile(join(directory, "b.json"), JSON.stringify({ kind: "widget" }));

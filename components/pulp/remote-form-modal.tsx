@@ -158,26 +158,22 @@ export function RemoteFormModal({ kind, editing, onClose, onSaved, onBusyChange 
           id="remote-modal-title"
           className="text-lg font-semibold text-zinc-900 dark:text-zinc-50"
         >
-          {editing ? "Edit remote" : `New ${kind.toUpperCase()} remote`}
+          {editing ? "Edit remote" : `New ${plugin.label} remote`}
         </h2>
         {editing ? (
           <p className="mt-1 break-all font-mono text-xs text-zinc-500 dark:text-zinc-400">
             {editing.name}
           </p>
-        ) : kind === "rpm" ? (
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Points at an upstream RPM repository (the URL containing{" "}
-            <span className="font-mono">repodata/</span>).
-          </p>
-        ) : kind === "deb" ? (
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Points at an upstream Debian APT repository root (the URL containing{" "}
-            <span className="font-mono">dists/</span>).
-          </p>
         ) : (
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Points at an upstream File repository (the URL containing{" "}
-            <span className="font-mono">PULP_MANIFEST</span>).
+            Points at an upstream {plugin.label} repository
+            {plugin.remoteUrlMarker ? (
+              <>
+                {" "}
+                (the URL containing <span className="font-mono">{plugin.remoteUrlMarker}</span>)
+              </>
+            ) : null}
+            .
           </p>
         )}
         <form className="mt-5 grid gap-4" onSubmit={handleSubmit} noValidate>
@@ -197,7 +193,7 @@ export function RemoteFormModal({ kind, editing, onClose, onSaved, onBusyChange 
                 setForm((f) => ({ ...f, name: event.target.value }));
               }}
               autoFocus
-              placeholder={kind === "rpm" ? "epel-9" : kind === "deb" ? "debian-bookworm" : "my-file-remote"}
+              placeholder={plugin.remoteNamePlaceholder ?? `my-${plugin.kind}-remote`}
             />
           </FormField>
           <FormField label="URL">
