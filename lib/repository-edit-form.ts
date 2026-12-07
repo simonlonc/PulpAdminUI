@@ -87,7 +87,7 @@ export function genericDetailToForm(d: PulpGenericRepositoryDetail): RepositoryU
   };
 }
 
-export type RpmReadOnlyMeta = {
+export type RepositoryReadOnlyMeta = {
   pulp_href: string;
   pulp_created: string | null;
   versions_href: string | null;

@@ -715,6 +715,9 @@ export type PulpDebRepositoryDetail = {
   kind: "deb";
   pulp_href: string;
   name: string;
+  pulp_created: string | null;
+  versions_href: string | null;
+  latest_version_href: string | null;
   description: string | null;
   retain_repo_versions: number | null;
   retain_checkpoints: number | null;

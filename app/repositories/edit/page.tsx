@@ -22,7 +22,7 @@ import {
   genericDetailToForm,
   retainCheckpointsProblem,
   rpmDetailToForm,
-  type RpmReadOnlyMeta,
+  type RepositoryReadOnlyMeta,
 } from "@/lib/repository-edit-form";
 import { pulpRemoteService } from "@/services/pulp/remote-service";
 import { pulpRepositoryManagementService } from "@/services/pulp/repository-management-service";
@@ -52,7 +52,7 @@ function RepositoriesEditInner() {
 
   const [loadedKind, setLoadedKind] = useState<RepoKind | null>(null);
   const [rpm, setRpm] = useState<RepositoryUpdatePayload | null>(null);
-  const [rpmMeta, setRpmMeta] = useState<RpmReadOnlyMeta | null>(null);
+  const [repoMeta, setRepoMeta] = useState<RepositoryReadOnlyMeta | null>(null);
   const [deb, setDeb] = useState<RepositoryUpdatePayload | null>(null);
   const [fileRepo, setFileRepo] = useState<RepositoryUpdatePayload | null>(null);
   /** Any family without a hand-written form (see RepositoryEditGenericForm). */
@@ -71,7 +71,7 @@ function RepositoriesEditInner() {
     if (!hasSession || !pulpHref) {
       setLoadedKind(null);
       setRpm(null);
-      setRpmMeta(null);
+      setRepoMeta(null);
       setDeb(null);
       setFileRepo(null);
       setOtherRepo(null);
@@ -96,33 +96,30 @@ function RepositoriesEditInner() {
         const detail = await pulpRepositoryManagementService.getRepositoryDetail(pulpHref);
         if (!active) return;
         setLoadedKind(detail.kind);
+        setRepoMeta({
+          pulp_href: detail.pulp_href,
+          pulp_created: detail.pulp_created,
+          versions_href: detail.versions_href,
+          latest_version_href: detail.latest_version_href,
+        });
         if ("extra" in detail) {
           setOtherRepo(genericDetailToForm(detail));
           setRpm(null);
-          setRpmMeta(null);
           setDeb(null);
           setFileRepo(null);
         } else if (detail.kind === "rpm") {
           setRpm(rpmDetailToForm(detail));
-          setRpmMeta({
-            pulp_href: detail.pulp_href,
-            pulp_created: detail.pulp_created,
-            versions_href: detail.versions_href,
-            latest_version_href: detail.latest_version_href,
-          });
           setDeb(null);
           setFileRepo(null);
           setOtherRepo(null);
         } else if (detail.kind === "deb") {
           setDeb(debDetailToForm(detail));
           setRpm(null);
-          setRpmMeta(null);
           setFileRepo(null);
           setOtherRepo(null);
         } else {
           setFileRepo(fileDetailToForm(detail));
           setRpm(null);
-          setRpmMeta(null);
           setDeb(null);
           setOtherRepo(null);
         }
@@ -141,7 +138,7 @@ function RepositoriesEditInner() {
         if (!active) return;
         setLoadedKind(null);
         setRpm(null);
-        setRpmMeta(null);
+        setRepoMeta(null);
         setDeb(null);
         setFileRepo(null);
         setOtherRepo(null);
@@ -457,31 +454,31 @@ function RepositoriesEditInner() {
             <CardTitle>Repository {loadedKind ? `(${findPlugin(loadedKind)?.label ?? loadedKind})` : ""}</CardTitle>
             <CardContent className="space-y-3">
               <p className="break-all font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                {rpmMeta?.pulp_href ?? pulpHref}
+                {repoMeta?.pulp_href ?? pulpHref}
               </p>
-              {rpmMeta ? (
+              {repoMeta ? (
                 <>
                   <dl className="grid gap-2 border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-                    {rpmMeta.pulp_created ? (
+                    {repoMeta.pulp_created ? (
                       <div className="flex flex-wrap gap-x-2">
                         <dt className="font-medium text-zinc-700 dark:text-zinc-300">Created</dt>
-                        <dd>{rpmMeta.pulp_created}</dd>
+                        <dd>{repoMeta.pulp_created}</dd>
                       </div>
                     ) : null}
-                    {rpmMeta.latest_version_href ? (
+                    {repoMeta.latest_version_href ? (
                       <div className="flex flex-col gap-0.5">
                         <dt className="font-medium text-zinc-700 dark:text-zinc-300">Latest version</dt>
-                        <dd className="break-all font-mono">{rpmMeta.latest_version_href}</dd>
+                        <dd className="break-all font-mono">{repoMeta.latest_version_href}</dd>
                       </div>
                     ) : null}
-                    {rpmMeta.versions_href ? (
+                    {repoMeta.versions_href ? (
                       <div className="flex flex-col gap-0.5">
                         <dt className="font-medium text-zinc-700 dark:text-zinc-300">Versions list</dt>
-                        <dd className="break-all font-mono">{rpmMeta.versions_href}</dd>
+                        <dd className="break-all font-mono">{repoMeta.versions_href}</dd>
                       </div>
                     ) : null}
                   </dl>
-                  {loadedKind === "rpm" && pulpHref ? (
+                  {loadedKind && pulpHref ? (
                     <div className="pt-2">
                       <Link
                         href={`/repositories/versions?kind=${loadedKind}&pulp_href=${encodeURIComponent(pulpHref)}`}
