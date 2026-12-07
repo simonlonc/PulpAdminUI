@@ -8,7 +8,9 @@ import { ActivityLog, type ActivityLine } from "@/components/pulp/activity-log";
 import { usePulpAuthContext } from "@/components/pulp/auth-context";
 import { RepositoryEditDebForm } from "@/components/pulp/repository-edit-deb-form";
 import { RepositoryEditFileForm } from "@/components/pulp/repository-edit-file-form";
+import { RepositoryEditGenericForm } from "@/components/pulp/repository-edit-generic-form";
 import { RepositoryEditRpmForm } from "@/components/pulp/repository-edit-rpm-form";
+import { usePulpPluginsContext } from "@/components/pulp/plugins-context";
 import { usePulpObjectPermissions } from "@/components/pulp/use-pulp-object-permissions";
 import { useRequireAuth } from "@/components/pulp/use-require-auth";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
@@ -17,6 +19,7 @@ import { type PulpPluginKind } from "@/lib/pulp-plugins";
 import {
   debDetailToForm,
   fileDetailToForm,
+  genericDetailToForm,
   retainCheckpointsProblem,
   rpmDetailToForm,
   type RpmReadOnlyMeta,
@@ -38,22 +41,26 @@ function nextActivityLineId(): string {
 function RepositoriesEditInner() {
   const searchParams = useSearchParams();
   const rawKind = searchParams.get("kind");
-  const kindParam: RepoKind = rawKind === "deb" || rawKind === "file" ? rawKind : "rpm";
+  const kindParam: RepoKind = rawKind || "rpm";
   const pulpHref = searchParams.get("pulp_href")?.trim() ?? "";
 
   const { sessionUser, isLoading, isCheckingSession, hasSession, error, setError, logout } =
     usePulpAuthContext();
   const isRedirectingToLogin = useRequireAuth({ hasSession, isCheckingSession });
   const { ensure: ensurePermissions, can: canOnRepo } = usePulpObjectPermissions();
+  const { findPlugin } = usePulpPluginsContext();
 
   const [loadedKind, setLoadedKind] = useState<RepoKind | null>(null);
   const [rpm, setRpm] = useState<RepositoryUpdatePayload | null>(null);
   const [rpmMeta, setRpmMeta] = useState<RpmReadOnlyMeta | null>(null);
   const [deb, setDeb] = useState<RepositoryUpdatePayload | null>(null);
   const [fileRepo, setFileRepo] = useState<RepositoryUpdatePayload | null>(null);
+  /** Any family without a hand-written form (see RepositoryEditGenericForm). */
+  const [otherRepo, setOtherRepo] = useState<RepositoryUpdatePayload | null>(null);
   const [rpmRemotes, setRpmRemotes] = useState<PulpRemote[]>([]);
   const [debRemotes, setDebRemotes] = useState<PulpRemote[]>([]);
   const [fileRemotes, setFileRemotes] = useState<PulpRemote[]>([]);
+  const [otherRemotes, setOtherRemotes] = useState<PulpRemote[]>([]);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveAlsoPublish, setSaveAlsoPublish] = useState(false);
@@ -67,6 +74,7 @@ function RepositoriesEditInner() {
       setRpmMeta(null);
       setDeb(null);
       setFileRepo(null);
+      setOtherRepo(null);
       setSaveAlsoPublish(false);
       setSaveAlsoDistribute(false);
       setActivityLog([]);
@@ -88,7 +96,13 @@ function RepositoriesEditInner() {
         const detail = await pulpRepositoryManagementService.getRepositoryDetail(pulpHref);
         if (!active) return;
         setLoadedKind(detail.kind);
-        if (detail.kind === "rpm") {
+        if ("extra" in detail) {
+          setOtherRepo(genericDetailToForm(detail));
+          setRpm(null);
+          setRpmMeta(null);
+          setDeb(null);
+          setFileRepo(null);
+        } else if (detail.kind === "rpm") {
           setRpm(rpmDetailToForm(detail));
           setRpmMeta({
             pulp_href: detail.pulp_href,
@@ -98,16 +112,19 @@ function RepositoriesEditInner() {
           });
           setDeb(null);
           setFileRepo(null);
+          setOtherRepo(null);
         } else if (detail.kind === "deb") {
           setDeb(debDetailToForm(detail));
           setRpm(null);
           setRpmMeta(null);
           setFileRepo(null);
+          setOtherRepo(null);
         } else {
           setFileRepo(fileDetailToForm(detail));
           setRpm(null);
           setRpmMeta(null);
           setDeb(null);
+          setOtherRepo(null);
         }
         setActivityLog((prev) =>
           prev.map((line) =>
@@ -127,6 +144,7 @@ function RepositoriesEditInner() {
         setRpmMeta(null);
         setDeb(null);
         setFileRepo(null);
+        setOtherRepo(null);
         const message = e instanceof Error ? e.message : "Failed to load repository.";
         setError(message);
         setActivityLog((prev) =>
@@ -186,6 +204,31 @@ function RepositoriesEditInner() {
     };
   }, [hasSession]);
 
+  // The three hand-written forms' remotes load above; any other family's load once its kind is known.
+  const otherKind = otherRepo !== null ? loadedKind : null;
+  useEffect(() => {
+    if (!hasSession || !otherKind) {
+      setOtherRemotes([]);
+      return;
+    }
+
+    let active = true;
+
+    async function loadOtherRemotes(kind: string) {
+      try {
+        const remotes = await pulpRemoteService.list(kind);
+        if (active) setOtherRemotes(remotes.results);
+      } catch {
+        if (active) setOtherRemotes([]);
+      }
+    }
+
+    void loadOtherRemotes(otherKind);
+    return () => {
+      active = false;
+    };
+  }, [hasSession, otherKind]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!pulpHref || !loadedKind) return;
@@ -201,10 +244,13 @@ function RepositoriesEditInner() {
     } else if (loadedKind === "file" && !fileRepo?.name.trim()) {
       setError("Repository name is required.");
       return;
+    } else if (otherRepo && !otherRepo.name.trim()) {
+      setError("Repository name is required.");
+      return;
     }
 
     const checkpointsProblem = retainCheckpointsProblem(
-      (loadedKind === "rpm" ? rpm : loadedKind === "deb" ? deb : fileRepo)?.retain_checkpoints
+      (otherRepo ?? (loadedKind === "rpm" ? rpm : loadedKind === "deb" ? deb : fileRepo))?.retain_checkpoints
     );
     if (checkpointsProblem) {
       setError(checkpointsProblem);
@@ -228,7 +274,9 @@ function RepositoriesEditInner() {
             ? await pulpRepositoryManagementService.update(loadedKind, pulpHref, deb)
             : loadedKind === "file" && fileRepo
               ? await pulpRepositoryManagementService.update(loadedKind, pulpHref, fileRepo)
-            : null;
+              : otherRepo
+                ? await pulpRepositoryManagementService.update(loadedKind, pulpHref, otherRepo)
+                : null;
       if (!result) {
         setError("Nothing to save.");
         setActivityLog((prev) =>
@@ -262,6 +310,9 @@ function RepositoriesEditInner() {
       }
       if (loadedKind === "file" && fileRepo) {
         setFileRepo({ ...fileRepo, name: result.data.name });
+      }
+      if (otherRepo) {
+        setOtherRepo({ ...otherRepo, name: result.data.name });
       }
 
       let publishFailed = false;
@@ -477,6 +528,20 @@ function RepositoriesEditInner() {
                   value={fileRepo}
                   onChange={setFileRepo}
                   remotes={fileRemotes}
+                  pulpHref={pulpHref}
+                  canOnRepo={canOnRepo}
+                  isSubmitting={isSubmitting}
+                  saveAlsoPublish={saveAlsoPublish}
+                  setSaveAlsoPublish={setSaveAlsoPublish}
+                  onSubmit={handleSubmit}
+                />
+              ) : otherRepo && loadedKind ? (
+                <RepositoryEditGenericForm
+                  value={otherRepo}
+                  onChange={setOtherRepo}
+                  remotes={otherRemotes}
+                  fields={findPlugin(loadedKind)?.editableRepoFields ?? []}
+                  supportsPublish={findPlugin(loadedKind)?.supportsPublish ?? false}
                   pulpHref={pulpHref}
                   canOnRepo={canOnRepo}
                   isSubmitting={isSubmitting}

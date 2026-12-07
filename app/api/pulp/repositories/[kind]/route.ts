@@ -38,6 +38,7 @@ type RepositoryPatchBody = {
   sqlite_metadata?: boolean;
   structured_repo?: boolean;
   manifest?: string | null;
+  extra?: Record<string, unknown>;
 };
 
 function nullIfBlank(v: string | null | undefined): string | null {
@@ -62,7 +63,7 @@ function toGpgFlag(v: number | undefined): number {
   return 1;
 }
 
-/** Common writable fields plus the plugin's extraRepoFields (see lib/pulp-plugins.ts). */
+/** Common writable fields plus the plugin's extraRepoFields and editableRepoFields (see lib/pulp-plugins.ts). */
 function buildPatchPayload(
   plugin: PulpPluginDescriptor,
   body: RepositoryPatchBody,
@@ -112,6 +113,19 @@ function buildPatchPayload(
         payload.manifest = nullIfBlank(body.manifest ?? null);
         break;
     }
+  }
+
+  // The generic edit form's fields (see editableRepoFields), sent only when the body names them,
+  // so a form that does not render a field never overwrites it. A derived kind's extraRepoFields
+  // lists these same names, and the switch above may already have written one (autopublish, say)
+  // from a top-level key the generic form never sends, so the value in `extra` wins.
+  const extra =
+    body.extra && typeof body.extra === "object" && !Array.isArray(body.extra) ? body.extra : {};
+  for (const field of plugin.editableRepoFields ?? []) {
+    if (!Object.hasOwn(extra, field.name)) continue;
+    const value = extra[field.name];
+    payload[field.name] =
+      field.type === "boolean" ? Boolean(value) : nullIfBlank(typeof value === "string" ? value : null);
   }
 
   return payload;

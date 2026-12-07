@@ -251,6 +251,21 @@ describe("derivePulpPlugins", () => {
     ]);
   });
 
+  it("derives the editable repository fields: booleans and strings, without deprecated or date-time ones", () => {
+    const withExtras = structuredClone(spec);
+    Object.assign(withExtras.components.schemas.AlphaRepository.properties, {
+      alpha_key: { type: "string", nullable: true },
+      alpha_synced: { type: "string", format: "date-time" },
+      alpha_old: { type: "boolean", deprecated: true },
+      alpha_count: { type: "integer" },
+    });
+    const alpha = derivePulpPlugins(withExtras).find((family) => family.kind === "alpha");
+    expect(alpha?.editableRepoFields).toEqual([
+      { name: "alpha_key", type: "string", label: "Alpha Key" },
+      { name: "alpha_only_field", type: "boolean", label: "Alpha Only Field" },
+    ]);
+  });
+
   it("derives one content endpoint with an unambiguous content type", () => {
     const alpha = derivePulpPlugins(spec).find((family) => family.kind === "alpha");
     expect(alpha?.contentEndpoints).toEqual([
