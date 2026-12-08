@@ -5,6 +5,7 @@ import {
   pulpFetch,
   type PulpAuth,
 } from "@/lib/pulp";
+import { expectPulpListBody, PulpApiError } from "@/app/api/pulp/_helpers";
 import type { PulpTaskProgressReport } from "@/services/pulp/types";
 import {
   type CreatedResourceEntry,
@@ -170,6 +171,28 @@ export function extractNextApiPath(next: string | null, auth: PulpAuth): string 
   } catch {
     return normalizePulpHrefToApiPath(normalized, auth);
   }
+}
+
+/**
+ * Walks a Pulp list endpoint to the end, following each page's `next`, and returns every row.
+ * Throws `PulpApiError` with Pulp's status and detail for a failed page, and a 502 for a 2xx page
+ * whose body is not a results list, so `withPulpAuth` answers with `{ detail }` instead of a bare 500.
+ */
+export async function walkPulpList<T>(firstPath: string, auth: PulpAuth): Promise<T[]> {
+  const rows: T[] = [];
+  let nextPath: string | null = firstPath;
+
+  while (nextPath) {
+    const result = await pulpFetch<PulpPaginatedJson<T>>(nextPath, auth);
+    if (!result.ok) {
+      throw new PulpApiError(result.status, result.detail);
+    }
+    expectPulpListBody(result.data);
+    rows.push(...result.data.results);
+    nextPath = extractNextApiPath(result.data.next, auth);
+  }
+
+  return rows;
 }
 
 /**

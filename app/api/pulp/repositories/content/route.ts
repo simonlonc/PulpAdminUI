@@ -2,31 +2,12 @@ import { pulpFetch } from "@/lib/pulp";
 import { findPluginForRepositoryHrefIn } from "@/lib/pulp-plugins";
 import { getPulpPluginRegistry } from "@/lib/pulp-plugin-registry";
 import { PulpApiError, withPulpAuth } from "@/app/api/pulp/_helpers";
-import { extractNextApiPath, normalizePulpHrefToApiPath, PulpPaginatedJson } from "../_server";
+import { normalizePulpHrefToApiPath, walkPulpList } from "../_server";
 
 type ContentRow = Record<string, unknown>;
 
 function numOrNull(value: unknown): number | null {
   return typeof value === "number" && !Number.isNaN(value) ? value : null;
-}
-
-async function loadAllPages(
-  firstPath: string,
-  auth: Parameters<typeof pulpFetch>[1]
-): Promise<{ ok: true; rows: ContentRow[] } | { ok: false; status: number; detail: string }> {
-  const allResults: ContentRow[] = [];
-  let nextPath: string | null = firstPath;
-
-  while (nextPath) {
-    const result = await pulpFetch<PulpPaginatedJson<ContentRow>>(nextPath, auth);
-    if (!result.ok) {
-      return { ok: false, status: result.status, detail: result.detail };
-    }
-    allResults.push(...result.data.results);
-    nextPath = extractNextApiPath(result.data.next, auth);
-  }
-
-  return { ok: true, rows: allResults };
 }
 
 export const GET = withPulpAuth(async (request, auth) => {
@@ -79,35 +60,29 @@ export const GET = withPulpAuth(async (request, auth) => {
       latestVersionHref
     )}&limit=100${fieldsQuery}`;
 
-    const pages = await loadAllPages(contentPath, auth);
-    if (!pages.ok) {
-      throw new PulpApiError(pages.status, pages.detail);
-    }
+    const rows = await walkPulpList<ContentRow>(contentPath, auth);
 
     let totalSizeBytes: number | null = null;
     if (endpoint.sizeField) {
       const sizeField = endpoint.sizeField;
       totalSizeBytes = 0;
-      for (const row of pages.rows) {
+      for (const row of rows) {
         totalSizeBytes += numOrNull(row[sizeField]) ?? 0;
       }
     }
 
     return Response.json({
-      count: pages.rows.length,
+      count: rows.length,
       totalSizeBytes,
-      results: pages.rows,
+      results: rows,
     });
   }
 
-  const pages = await loadAllPages(`${basePath}content/`, auth);
-  if (!pages.ok) {
-    throw new PulpApiError(pages.status, pages.detail);
-  }
+  const rows = await walkPulpList<ContentRow>(`${basePath}content/`, auth);
 
   return Response.json({
-    count: pages.rows.length,
+    count: rows.length,
     totalSizeBytes: null,
-    results: pages.rows,
+    results: rows,
   });
 });
