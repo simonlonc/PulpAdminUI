@@ -19,7 +19,6 @@ const base: RepositoryUpdatePayload = {
   retain_checkpoints: null,
   remote: null,
   autopublish: false,
-  structured_repo: false,
   retain_package_versions: 0,
   gpgcheck: 0,
   repo_gpgcheck: 0,

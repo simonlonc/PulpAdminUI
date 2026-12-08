@@ -215,3 +215,38 @@ describe("PATCH /api/pulp/repositories/[kind] retain_checkpoints", () => {
     expect(sentBody().retain_repo_versions).toBe(2);
   });
 });
+
+describe("PATCH /api/pulp/repositories/[kind] deb fields", () => {
+  const href = "/pulp/api/v3/repositories/deb/apt/abc/";
+  let fetchMock: ReturnType<typeof fetchImpl>;
+
+  beforeEach(() => {
+    vi.stubEnv("PULP_SESSION_SECRET", "test-secret-do-not-use-in-production");
+    vi.stubEnv("PULP_BASE_URL", "http://pulp.test/pulp/api/v3");
+    cookieState.value = encodePulpAuth({ username: "admin", password: "admin" });
+    fetchMock = fetchImpl(() => new Response(JSON.stringify({ task: "/pulp/api/v3/tasks/t/" }), { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  // pulp_deb's AptRepository has autopublish and no structured_repo (structured is a publication
+  // option); Pulp answers 400 "Unexpected field" to a PATCH that carries it.
+  it("sends autopublish and never structured_repo", async () => {
+    await PATCH(
+      new Request("http://pulp.test/api/pulp/repositories/deb", {
+        method: "PATCH",
+        body: JSON.stringify({ pulp_href: href, name: "repo", autopublish: true, structured_repo: true }),
+      }),
+      paramsFor("deb")
+    );
+
+    const call = fetchMock.mock.calls.findLast(([, init]) => (init as RequestInit | undefined)?.method === "PATCH");
+    const body = JSON.parse(String((call![1] as RequestInit).body));
+    expect(body.autopublish).toBe(true);
+    expect(body).not.toHaveProperty("structured_repo");
+  });
+});

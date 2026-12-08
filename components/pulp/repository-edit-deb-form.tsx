@@ -96,14 +96,6 @@ export function RepositoryEditDebForm({
         />
         Autopublish
       </label>
-      <label className="flex cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={deb.structured_repo}
-          onChange={(e) => setDeb({ ...deb, structured_repo: e.target.checked })}
-        />
-        Structured repo
-      </label>
       <RetainCheckpointsSection
         value={deb.retain_checkpoints}
         onChange={(v) => setDeb({ ...deb, retain_checkpoints: v })}

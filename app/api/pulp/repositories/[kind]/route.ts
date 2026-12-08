@@ -36,7 +36,6 @@ type RepositoryPatchBody = {
   gpgcheck?: number;
   repo_gpgcheck?: number;
   sqlite_metadata?: boolean;
-  structured_repo?: boolean;
   manifest?: string | null;
   extra?: Record<string, unknown>;
 };
@@ -105,9 +104,6 @@ function buildPatchPayload(
         break;
       case "sqlite_metadata":
         payload.sqlite_metadata = Boolean(body.sqlite_metadata);
-        break;
-      case "structured_repo":
-        payload.structured_repo = Boolean(body.structured_repo);
         break;
       case "manifest":
         payload.manifest = nullIfBlank(body.manifest ?? null);
