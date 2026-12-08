@@ -723,7 +723,6 @@ export type PulpDebRepositoryDetail = {
   retain_checkpoints: number | null;
   remote: string | null;
   autopublish: boolean;
-  structured_repo: boolean;
 };
 
 export type PulpFileRepositoryDetail = {
@@ -782,8 +781,6 @@ export type RepositoryUpdatePayload = {
   gpgcheck?: number;
   repo_gpgcheck?: number;
   sqlite_metadata?: boolean;
-  /** deb */
-  structured_repo?: boolean;
   /** file */
   manifest?: string | null;
   /** Every other family: values of the plugin's editableRepoFields, by Pulp field name. */

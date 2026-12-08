@@ -304,7 +304,7 @@ export const PULP_PLUGINS: readonly PulpPluginDescriptor[] = [
         label: "Ignore missing package indices",
       },
     ],
-    extraRepoFields: ["structured_repo"],
+    extraRepoFields: ["autopublish"],
   },
   {
     kind: "file",

@@ -69,7 +69,6 @@ const fullDebDetail: PulpDebRepositoryDetail = {
   retain_checkpoints: 2,
   remote: "/pulp/api/v3/remotes/deb/apt/66666666-6666-6666-6666-666666666666/",
   autopublish: true,
-  structured_repo: true,
 };
 
 const minimalDebDetail: PulpDebRepositoryDetail = {
@@ -84,7 +83,6 @@ const minimalDebDetail: PulpDebRepositoryDetail = {
   retain_checkpoints: null,
   remote: null,
   autopublish: false,
-  structured_repo: false,
 };
 
 const fullFileDetail: PulpFileRepositoryDetail = {
@@ -178,7 +176,6 @@ describe("debDetailToForm", () => {
       retain_checkpoints: 2,
       remote: "/pulp/api/v3/remotes/deb/apt/66666666-6666-6666-6666-666666666666/",
       autopublish: true,
-      structured_repo: true,
     });
   });
 
@@ -190,7 +187,6 @@ describe("debDetailToForm", () => {
       retain_checkpoints: null,
       remote: null,
       autopublish: false,
-      structured_repo: false,
     });
   });
 

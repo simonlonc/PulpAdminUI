@@ -65,7 +65,6 @@ export function debDetailToForm(d: PulpDebRepositoryDetail): RepositoryUpdatePay
     retain_checkpoints: d.retain_checkpoints,
     remote: d.remote,
     autopublish: d.autopublish,
-    structured_repo: d.structured_repo,
   };
 }
 

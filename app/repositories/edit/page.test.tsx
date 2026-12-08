@@ -92,7 +92,6 @@ const REPOSITORIES: Record<string, { href: string; detail: PulpRepositoryDetail 
       kind: "deb",
       pulp_href: "/pulp/api/v3/repositories/deb/apt/0002/",
       autopublish: false,
-      structured_repo: false,
     },
   },
   file: {

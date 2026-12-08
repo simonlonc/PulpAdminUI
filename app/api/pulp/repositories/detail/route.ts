@@ -78,7 +78,6 @@ function mapDebDetail(row: Record<string, unknown>, pulpHref: string): PulpDebRe
     retain_checkpoints: numOrNull(row, "retain_checkpoints"),
     remote: strOrNull(row, "remote"),
     autopublish: boolOr(row, "autopublish", false),
-    structured_repo: boolOr(row, "structured_repo", false),
   };
 }
 
