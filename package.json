@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "npm run lint && npm run build && npm test",
+    "check": "npm run lint && npm run build && npm test && npm run fuzz",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:contract": "vitest run .contract.test.ts",

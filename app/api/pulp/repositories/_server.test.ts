@@ -5,7 +5,9 @@ import {
   extractNextApiPath,
   normalizePulpHrefToApiPath,
   toPulpHrefPath,
+  walkPulpList,
 } from "@/app/api/pulp/repositories/_server";
+import { PulpApiError } from "@/app/api/pulp/_helpers";
 import type { PulpAuth } from "@/lib/pulp";
 
 describe("buildUpstreamListParams", () => {
@@ -181,6 +183,69 @@ describe("with PULP_BASE_URL stubbed", () => {
       expect(() => extractNextApiPath("http://h:8080;/repositories/", auth)).not.toThrow();
       expect(() => extractNextApiPath("http://[/repositories/", auth)).not.toThrow();
       expect(() => extractNextApiPath("https://%%/repositories/", auth)).not.toThrow();
+    });
+  });
+
+  describe("walkPulpList", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    function requestedUrl(call: number): URL {
+      const [input] = fetchMock.mock.calls[call] as [RequestInfo | URL];
+      return new URL(String(input instanceof Request ? input.url : input));
+    }
+
+    it("concatenates every page and requests the path derived from the previous page's next", async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              count: 2,
+              next: "http://localhost:8080/pulp/api/v3/things/?offset=1&limit=1",
+              previous: null,
+              results: [{ n: 1 }],
+            }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ count: 2, next: null, previous: "x", results: [{ n: 2 }] }), {
+            status: 200,
+          })
+        );
+
+      await expect(walkPulpList("/things/?limit=1", auth)).resolves.toEqual([{ n: 1 }, { n: 2 }]);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(requestedUrl(1).pathname).toBe("/pulp/api/v3/things/");
+      expect(requestedUrl(1).searchParams.get("offset")).toBe("1");
+    });
+
+    it("rejects with a 502 PulpApiError when a page body is not a results list", async () => {
+      fetchMock.mockResolvedValueOnce(new Response("42", { status: 200 }));
+
+      const error = await walkPulpList("/things/", auth).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PulpApiError);
+      expect((error as PulpApiError).status).toBe(502);
+      expect((error as PulpApiError).message).toBe("Pulp returned a response body with no results list.");
+    });
+
+    it("rejects with a PulpApiError carrying Pulp's status for a failed page", async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "Not allowed." }), { status: 403 })
+      );
+
+      const error = await walkPulpList("/things/", auth).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PulpApiError);
+      expect((error as PulpApiError).status).toBe(403);
+      expect((error as PulpApiError).detail).toBe("Not allowed.");
     });
   });
 

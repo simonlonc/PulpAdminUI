@@ -18,9 +18,12 @@ jobs:
     # request time rather than during next build, so they are set only to match
     # how the app runs.
     # PULP_TEST_BASE_URL is deliberately unset, so the opt-in contract tier stays skipped.
+    # `check` ends with the fuzz tier; FUZZ_SEED pins it here so a CI failure is reproducible
+    # and the job itself is deterministic. Locally the seed is unset and every run tries new inputs.
     env:
       PULP_PROJECT_NAME: Pulp
       PULP_BASE_URL: http://localhost:8080/pulp/api/v3
+      FUZZ_SEED: "424242"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,29 +33,9 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # Kept out of `check`: `check` is also the local pre-commit gate, and the fuzz tier is
-  # slower and conceptually a different tier (property-based, not example-based).
-  #
-  # Two triggers:
-  # - `fuzz` below runs on the same push/pull_request events as `check`, with a fixed seed,
-  #   so a CI failure is reproducible and the job itself is deterministic.
-  # - `fuzz-scheduled` runs on the cron above with no seed, so it keeps discovering new
-  #   inputs over time instead of only ever re-checking the same fixed-seed cases.
-  fuzz:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      FUZZ_SEED: "424242"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run fuzz
-
+  # The fuzz tier also runs inside `check` above, with a fixed seed. This job runs it on the cron
+  # with no seed, so it keeps discovering new inputs over time instead of only ever re-checking
+  # the same fixed-seed cases.
   fuzz-scheduled:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

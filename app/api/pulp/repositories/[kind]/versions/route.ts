@@ -1,10 +1,9 @@
-import { pulpFetch } from "@/lib/pulp";
 import { findPulpPluginIn } from "@/lib/pulp-plugins";
 import { getPulpPluginRegistry } from "@/lib/pulp-plugin-registry";
-import { expectPulpListBody, PulpApiError, withPulpAuth } from "@/app/api/pulp/_helpers";
+import { withPulpAuth } from "@/app/api/pulp/_helpers";
 import type { PulpRepositoryVersion } from "@/services/pulp/types";
 import { mapPulpRepositoryVersion } from "../../repository-version-map";
-import { extractNextApiPath, normalizePulpHrefToApiPath, PulpPaginatedJson } from "../../_server";
+import { normalizePulpHrefToApiPath, walkPulpList } from "../../_server";
 
 function resolveVersionsListPath(
   apiPath: string,
@@ -53,21 +52,8 @@ export const GET = withPulpAuth(async (request, auth, { params }: { params: Prom
     return Response.json({ detail: resolved.error }, { status: 400 });
   }
 
-  const allResults: PulpRepositoryVersion[] = [];
-  let nextPath: string | null = resolved;
-
-  while (nextPath) {
-    const result = await pulpFetch<PulpPaginatedJson<Record<string, unknown>>>(nextPath, auth);
-    if (!result.ok) {
-      throw new PulpApiError(result.status, result.detail);
-    }
-    expectPulpListBody(result.data);
-
-    for (const row of result.data.results) {
-      allResults.push(mapPulpRepositoryVersion(row));
-    }
-    nextPath = extractNextApiPath(result.data.next, auth);
-  }
+  const rows = await walkPulpList<Record<string, unknown>>(resolved, auth);
+  const allResults: PulpRepositoryVersion[] = rows.map(mapPulpRepositoryVersion);
 
   return Response.json({
     count: allResults.length,
